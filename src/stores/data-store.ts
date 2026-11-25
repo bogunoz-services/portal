@@ -122,14 +122,6 @@ class DataStore implements DataStoreInterface {
 
     startExperiment = async () => {
         const channelMap: ExperimentChannelMap = {
-            thermocouple_1: {
-                slot: this._selectedDevice?.thermocouple_1_slot ?? "1",
-                channel: this._selectedDevice?.thermocouple_1_channel ?? "1"
-            },
-            thermocouple_2: {
-                slot: this._selectedDevice?.thermocouple_2_slot ?? "1",
-                channel: this._selectedDevice?.thermocouple_2_channel ?? "1"
-            },
             voltage_probe: {
                 slot: this._selectedDevice?.voltage_slot ?? "1",
                 channel: this._selectedDevice?.voltage_channel ?? "1"

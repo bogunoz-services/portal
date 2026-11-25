@@ -8,14 +8,17 @@ import {roots} from "@/roots/root.tsx";
 import type {DataStoreInterface} from "@/stores/data-store.ts";
 import {toast} from "sonner";
 import {en} from "@/text/en.ts";
+import type {ProviderName} from "@/lib/firebase.ts";
+import type {AuthStateInterface} from "@/stores/auth-store.ts";
 
 
 interface SidebarContainerProps {
     dataStore: DataStoreInterface;
+    authStore: AuthStateInterface;
 }
 
 const SidebarContainer = observer((props: SidebarContainerProps) => {
-    const { dataStore } = props;
+    const { dataStore, authStore } = props;
     const location = useLocation();
 
     const navigate = useNavigate();
@@ -66,6 +69,10 @@ const SidebarContainer = observer((props: SidebarContainerProps) => {
         const path = location.pathname;
         return path.includes(`/${roots.dashboard}`) || path.includes(`/${roots.dataTable}`);
     }, [location.pathname]);
+
+    const handleLogin = useCallback(async (name: ProviderName) => {
+        const result = await authStore.signInWith(name);
+    }, [])
 
     return (
         <Sidebar

@@ -8,6 +8,7 @@ import {dataStore} from "@/stores/data-store.ts";
 import FittingsSettingsPageContainer from "@/containers/pages/FittingsSettingsPageContainer.tsx";
 import FittingsDashboardPageContainer from "@/containers/pages/FittingsDashboardPageContainer.tsx";
 import LoginDialog from "@/components/layout/sidebar/LoginDialog.tsx";
+import {authStore} from "@/stores/auth-store.ts";
 
 export const roots = {
     dashboard: "dashboard",
@@ -20,7 +21,7 @@ export const roots = {
 export const router = createBrowserRouter([
     {
         path: "/",
-        element: <SidebarContainer dataStore={dataStore}/>,
+        element: <SidebarContainer dataStore={dataStore} authStore={authStore}/>,
         handle: { crumb: () => en.crumbs.root },
         children: [
             {
