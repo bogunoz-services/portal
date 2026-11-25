@@ -154,7 +154,11 @@ export const en = {
             r2Amp: "Amplitude Fit Goodness (R²)",
             r2Phase: "Phase Fit Goodness (R²)",
             resNorm: "Residual Norm",
-        }
+        },
+        charts: {
+            amplitudeChart: "PTR Amplitude: Experiment vs. Fit",
+            phaseChart: "PTR Phase Shift vs. Modulation Frequency",
+        },
     },
     loginDialog: {
         continue: {

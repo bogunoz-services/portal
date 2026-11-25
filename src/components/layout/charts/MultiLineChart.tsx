@@ -1,0 +1,87 @@
+import {observer} from "mobx-react-lite";
+import {useMemo} from "react";
+import EChartsReact from "echarts-for-react";
+import {getChartTheme} from "@/lib/chart-theme.ts";
+
+export type ChartPoint = [number, number];
+
+export interface ChartSeries {
+    name: string;
+    data: ChartPoint[];
+    color?: string;
+}
+
+interface MultiLineChartProps {
+    unit: string;
+    series: ChartSeries[];
+    xUnit?: string;
+    minimal?: boolean;
+    height?: number;
+}
+
+const MultiLineChart = observer((props: MultiLineChartProps) => {
+    const option = useMemo(() => {
+        const theme = getChartTheme();
+
+        return {
+            legend: props.minimal ? { show: false } : {
+                top: 0,
+                right: 0,
+                textStyle: { color: theme.textColor },
+            },
+            tooltip: {
+                trigger: "axis",
+                valueFormatter: (v: number) => `${v} ${props.unit}`,
+            },
+            grid: props.minimal
+                ? { top: 4, right: 4, bottom: 4, left: 4 }
+                : { top: 40, right: 16, bottom: 24, left: 48 },
+            xAxis: {
+                type: "value",
+                show: !props.minimal,
+                scale: true,
+                name: props.xUnit,
+                nameTextStyle: { color: theme.textColor },
+                axisLine: { lineStyle: { color: theme.axisLineColor } },
+                axisLabel: { color: theme.textColor },
+                splitLine: { show: false },
+            },
+            yAxis: {
+                type: "value",
+                show: !props.minimal,
+                scale: true,
+                name: props.unit,
+                nameTextStyle: { color: theme.textColor },
+                axisLabel: { color: theme.textColor },
+                splitLine: {
+                    lineStyle: {
+                        color: theme.gridColor,
+                        type: "dashed",
+                        width: 1,
+                        opacity: 0.50,
+                    },
+                },
+            },
+            series: props.series.map((s, i) => ({
+                name: s.name,
+                type: "line",
+                data: s.data,
+                color: s.color ?? theme.seriesColors[i % theme.seriesColors.length],
+                smooth: true,
+                symbol: "none",
+                lineStyle: { width: 2 },
+            })),
+            backgroundColor: "transparent",
+        };
+    }, [props.series, props.unit, props.xUnit, props.minimal]);
+
+    return (
+        <EChartsReact
+            option={option}
+            notMerge
+            style={{ width: "100%", height: `${props.height ?? 250}px` }}
+        />
+    );
+});
+
+export default MultiLineChart;

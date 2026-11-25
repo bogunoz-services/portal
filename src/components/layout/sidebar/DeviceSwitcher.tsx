@@ -75,7 +75,7 @@ const DeviceSwitcher = observer((props: DeviceSwitcherProps) => {
 
 
     return (
-        <SidebarMenu className="rounded-md border border-primary/40 bg-transparent">
+        <SidebarMenu className="rounded-md border bg-transparent">
             <SidebarMenuItem>
                 <DropdownMenu>
                     <MenuTrigger
