@@ -18,6 +18,7 @@ export const fittingsTableFeatures = tableFeatures({
 
 export const fittingsTableColumns = {
     time: "time",
+    user: "user",
     anisotropyRatio: "anisotropyRatio",
     k2: "k2",
     r32: "r32",
@@ -28,9 +29,16 @@ export const fittingsTableColumns = {
     resNorm: "resNorm",
 }
 
+export const fittingsUserSchema = z.object({
+    uid: z.string(),
+    displayName: z.string(),
+    avatarUrl: z.string().nullable(),   // URL zdjęcia z Twojego storage, null = brak
+});
+
 export const fittingsTableSchema = z.object({
     hash: z.string(),
     time: z.string(),
+    user: fittingsUserSchema,
     anisotropyRatio: z.number(),
     k2: z.number(),
     r32: z.number(),

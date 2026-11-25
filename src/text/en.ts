@@ -146,6 +146,7 @@ export const en = {
     fittingsDashboardPage: {
         table: {
             timeColumn: "Time",
+            userColumn: "User",
             anisotropyRatio: "Anisotropy Ratio",
             k2: "Thermal Conductivity",
             r32: "Thermal Boundary Resistance",

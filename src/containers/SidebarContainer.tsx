@@ -71,7 +71,7 @@ const SidebarContainer = observer((props: SidebarContainerProps) => {
     }, [location.pathname]);
 
     const handleLogin = useCallback(async (name: ProviderName) => {
-        const result = await authStore.signInWith(name);
+        const result = await authStore.login(name);
     }, [])
 
     return (

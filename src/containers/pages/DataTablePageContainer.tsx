@@ -88,7 +88,7 @@ const DataTablePageContainer = observer((props: DataTablePageProps) => {
             id: dataTableFields.user,
             header: en.dataTablePage.table.userColumn,
             cell: ({ row }) => (
-                <UserAvatarCell
+                <UserCell
                     name={row.original.user.name}
                     avatarKey={row.original.user.avatarKey}
                 />

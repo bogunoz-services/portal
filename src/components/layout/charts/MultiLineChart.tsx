@@ -2,6 +2,7 @@ import {observer} from "mobx-react-lite";
 import {useMemo} from "react";
 import EChartsReact from "echarts-for-react";
 import {getChartTheme} from "@/lib/chart-theme.ts";
+import { useThemeVersion } from "@/hooks/use-theme-version";
 
 export type ChartPoint = [number, number];
 
@@ -20,6 +21,8 @@ interface MultiLineChartProps {
 }
 
 const MultiLineChart = observer((props: MultiLineChartProps) => {
+    const themeVersion = useThemeVersion();
+
     const option = useMemo(() => {
         const theme = getChartTheme();
 
@@ -73,7 +76,7 @@ const MultiLineChart = observer((props: MultiLineChartProps) => {
             })),
             backgroundColor: "transparent",
         };
-    }, [props.series, props.unit, props.xUnit, props.minimal]);
+    }, [props.series, props.unit, props.xUnit, props.minimal, themeVersion]);
 
     return (
         <EChartsReact

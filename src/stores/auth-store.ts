@@ -1,21 +1,30 @@
 import {auth, type ProviderName, providers} from "@/lib/firebase";
-import {signInWithPopup, type UserCredential} from "firebase/auth";
+import {onAuthStateChanged, signInWithPopup, signOut} from "firebase/auth";
+import {AppUser} from "@/features/auth/app-user.ts";
+import { makeAutoObservable } from "mobx";
 
 export interface AuthStateInterface {
-    signInWith: (name: ProviderName) => Promise<UserCredential | null>
+    login: (name: ProviderName) => Promise<void>
 }
 
 class AuthStore implements AuthStateInterface {
-    singInUser: UserCredential | null = null;
+    user: AppUser | null = null;
+    isReady = false;
 
-    setSingInUser = (userCredential: UserCredential) => this.singInUser = userCredential;
+    constructor() {
+        makeAutoObservable(this);
+        onAuthStateChanged(auth, (fbUser) => {
+            this.user = fbUser ? AppUser.fromFirebase(fbUser) : null;
+            this.isReady = true;
+        });
+    }
 
-    getUserCredential = () => this.singInUser;
+    async login(provider: ProviderName) {
+        await signInWithPopup(auth, providers[provider]);
+    }
 
-    signInWith = async (name: ProviderName) => {
-        this.setSingInUser(await signInWithPopup(auth, providers[name]));
-
-        return this.getUserCredential();
+    logout() {
+        return signOut(auth);
     }
 }
 

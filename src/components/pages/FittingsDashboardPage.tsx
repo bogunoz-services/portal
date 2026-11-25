@@ -5,7 +5,7 @@ import {
     FlexRender,
     type OnChangeFn,
     type PaginationState,
-    type Row,
+    type Row, type RowSelectionState,
     type SortingState,
     useTable
 } from "@tanstack/react-table";
@@ -31,6 +31,9 @@ interface FittingsTableProps {
 
     sorting: SortingState;
     onSortingChange: OnChangeFn<SortingState>;
+
+    rowSelection: RowSelectionState;
+    onRowSelectionChange: OnChangeFn<RowSelectionState>;
 
     isLoading?: boolean;
 }
@@ -70,7 +73,8 @@ export const mockPhase: ChartSeries[] = [
 
 const FittingsDashboardPage = observer((props: FittingsDashboardPageProps) => {
     return (
-        <ScrollArea>
+        <div>
+
             <FittingsTable {...props} />
             <div className="flex flex-col gap-8 p-10">
                 <FittingsPtrChart
@@ -86,7 +90,7 @@ const FittingsDashboardPage = observer((props: FittingsDashboardPageProps) => {
                     series={mockPhase}
                 />
             </div>
-        </ScrollArea>
+        </div>
 
     );
 });
@@ -124,7 +128,7 @@ const FittingsPtrChart = observer((props : {
 
 const FittingsTable = observer((props: FittingsTableProps) => {
 
-    const {initialData, columns, pageCount, pagination, onPaginationChange, onSortingChange, sorting, isLoading} = props;
+    const {initialData, columns, pageCount, pagination, onPaginationChange, onSortingChange, sorting, rowSelection, onRowSelectionChange, isLoading} = props;
 
     const dataIds = useMemo<UniqueIdentifier[]>(
         () => initialData?.map(({ hash }) => hash) || [],
@@ -140,18 +144,22 @@ const FittingsTable = observer((props: FittingsTableProps) => {
         state: {
             sorting,
             pagination,
+            rowSelection,
         },
+        enableRowSelection: true,
+        enableMultiRowSelection: false,
         getRowId: (row) => row.hash,
         onSortingChange: onSortingChange,
         onPaginationChange,
+        onRowSelectionChange
     });
 
     return (
         <div className="pt-6">
             <DataTableFooter table={table} />
             <div className="pt-6"/>
-            <div className="w-full overflow-x-auto rounded-lg border">
-                <Table className="w-full min-w-[1000px]">
+            <div className="no-scrollbar w-full max-w-full overflow-x-auto rounded-lg border [&_[data-slot=table-container]]:no-scrollbar">
+                <Table className="w-full min-w-[1200px]">
                     <TableHeader className="top-0 z-20 bg-muted">
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
@@ -183,7 +191,11 @@ const FittingsTable = observer((props: FittingsTableProps) => {
                                 strategy={verticalListSortingStrategy}
                             >
                                 {table.getRowModel().rows.map((row) => (
-                                    <DataTableRow key={row.id} row={row} />
+                                    <DataTableRow
+                                        key={row.id}
+                                        row={row}
+                                        selected={row.getIsSelected()}
+                                    />
                                 ))}
                             </SortableContext>
                         ) : (
@@ -201,23 +213,25 @@ const FittingsTable = observer((props: FittingsTableProps) => {
 
 })
 
-const DataTableRow = observer((
-    props: {
-        row:  Row<typeof fittingsTableFeatures, z.infer<typeof fittingsTableSchema>>
-    }
-) => {
-    const {row} = props;
+const DataTableRow = observer((props: {
+    row: Row<typeof fittingsTableFeatures, z.infer<typeof fittingsTableSchema>>;
+    selected: boolean;
+}) => {
+    const {row, selected} = props;
 
     return (
-        <TableRow>
+        <TableRow
+            data-state={selected ? "selected" : undefined}
+            onClick={() => row.toggleSelected(true)}
+            className="cursor-pointer data-[state=selected]:bg-[color-mix(in_oklch,var(--chart-1)_10%,transparent)]!"
+        >
             {row.getAllCells().map((cell) => (
                 <TableCell key={cell.id}>
-                    <FlexRender cell={cell} />
+                    <FlexRender cell={cell}/>
                 </TableCell>
             ))}
         </TableRow>
     );
-
 });
 
 export default FittingsDashboardPage;

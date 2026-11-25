@@ -189,3 +189,11 @@
         50%      { transform: translateY(-14px); }
     }
 }
+
+@utility no-scrollbar {
+    scrollbar-width: none;          /* Firefox */
+    -ms-overflow-style: none;       /* stary Edge */
+    &::-webkit-scrollbar {
+        display: none;              /* Chrome, Safari */
+    }
+}

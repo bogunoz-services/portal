@@ -2,7 +2,12 @@ import {observer} from "mobx-react-lite";
 import FittingsDashboardPage from "@/components/pages/FittingsDashboardPage.tsx";
 import {useEffect, useState} from "react";
 import {z} from "zod";
-import {createColumnHelper, type PaginationState, type SortingState} from "@tanstack/react-table";
+import {
+    createColumnHelper,
+    type PaginationState,
+    type RowSelectionState,
+    type SortingState
+} from "@tanstack/react-table";
 import {
     fittingsTableColumns,
     fittingsTableFeatures,
@@ -10,6 +15,14 @@ import {
 } from "@/features/fittings/fittings-table-schema.ts";
 import {en} from "@/text/en.ts";
 import DateCell from "@/components/layout/data-table/DateCell.tsx";
+import UserCell from "@/components/layout/data-table/UserCell.tsx";
+
+const mockUsers = [
+    {uid: "u1", displayName: "Anna Kowalska", avatarUrl: `https://i.pravatar.cc/80?u=u1`},
+    {uid: "u2", displayName: "Jan Nowak", avatarUrl: null},
+    {uid: "u3", displayName: "Piotr Wiśniewski", avatarUrl: "https://i.pravatar.cc/80?u=u3"},
+];
+
 
 export const generateMockFittings = (count: number): z.infer<typeof fittingsTableSchema>[] => {
     return Array.from({ length: count }, (_, index) => {
@@ -20,6 +33,7 @@ export const generateMockFittings = (count: number): z.infer<typeof fittingsTabl
         return {
             hash: `hash-${id}`,
             time: randomTime,
+            user: mockUsers[index % mockUsers.length],
             // Losowe wartości w rozsądnych zakresach fizycznych/numerycznych
             anisotropyRatio: Number((1.5 + Math.random() * 1.0).toFixed(2)), // np. 1.50 - 2.50
             k2: Number((1.0e-6 + Math.random() * 2.0e-6).toExponential(2)),
@@ -43,6 +57,7 @@ const FittingsDashboardPageContainer = observer(() => {
         pageSize: 10,
     });
     const [sorting, setSorting] = useState<SortingState>([]);
+    const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
     const columnHelper = createColumnHelper<
         typeof fittingsTableFeatures,
@@ -72,6 +87,17 @@ const FittingsDashboardPageContainer = observer(() => {
             cell: ({row}) => (
                 <DateCell
                     value={row.original.time}
+                />
+            ),
+        }),
+        columnHelper.accessor((row) => row.user, {
+            id: fittingsTableColumns.user,
+            header: en.fittingsDashboardPage.table.userColumn,
+            enableSorting: false,
+            cell: ({row}) => (
+                <UserCell
+                    displayName={row.original.user.displayName}
+                    avatarUrl={row.original.user.avatarUrl}
                 />
             ),
         }),
@@ -160,6 +186,9 @@ const FittingsDashboardPageContainer = observer(() => {
 
             sorting={sorting}
             onSortingChange={setSorting}
+
+            rowSelection={rowSelection}
+            onRowSelectionChange={setRowSelection}
 
             isLoading={isLoading}
         />
