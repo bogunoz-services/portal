@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import {Controller, type UseFormReturn, useFormState} from "react-hook-form";
 import * as z from "zod";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
-import {formPrefix} from "@/containers/pages/constants";
+import {deviceFormPrefix} from "@/containers/pages/constants";
 import {deviceFormFields, type deviceFormSchema} from "@/features/daqqs/device-form.schema.ts";
 import {Separator} from "@/components/ui/separator.tsx";
 import {ButtonGroup} from "@/components/ui/button-group.tsx";
@@ -57,7 +57,7 @@ const DeviceSettingsPage = observer((props: DeviceSettingsPageProps) => {
            />
 
             <div className="w-full space-y-6 flex flex-col items-start pt-10">
-                <form id={formPrefix} onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-6">
+                <form id={deviceFormPrefix} onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-6">
                     <fieldset disabled={disable} className="w-full space-y-6 group">
                         <div className="flex flex-col md:flex-row gap-6 w-full">
                             <div className="w-full md:w-5/12">
@@ -100,7 +100,7 @@ const ContextButtons = observer((
     if (variant === "add") {
         return (
             <ButtonGroup>
-                <Button type="submit" form={formPrefix}>
+                <Button type="submit" form={deviceFormPrefix}>
                     <CheckCircle2 />
                     {en.devicePage.buttons.save}
                 </Button>

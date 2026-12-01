@@ -35,16 +35,20 @@ export const en = {
     },
     dashboardPage: {
         charts: {
-            thermocouple_1_vol: "Thermocouple 1 - Voltage",
-            thermocouple_2_vol: "Thermocouple 2 - Voltage",
-            thermocouple_1_temp: "Thermocouple 1 - Temperature",
-            thermocouple_2_temp: "Thermocouple 2 - Temperature",
+            thermocouple_vol: "Thermocouple - Voltage",
+            thermocouple_temp: "Thermocouple - Temperature",
             voltage: "Voltage",
+
+            thermocouple_1: "E",
+            thermocouple_2: "W",
         },
         dataKey: {
             dataKeyT1: "t1History",
             dataKeyT2: "t2History",
             dataKeyV: "voltageHistory",
+        },
+        buttons: {
+            apply: "Apply",
         }
     },
     devicePage: {

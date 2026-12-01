@@ -15,6 +15,7 @@ export interface ExperimentStoreInterface {
     stopMeasurement: () => Promise<void>
     isMeasurementStarted: () => boolean
     getMeasurements: ()=> ExperimentMeasurements[]
+    getHistoryMeasurements: () => Promise<ExperimentMeasurements[]>
     startPoolingMeasurement: () => () => void
     getDeviceStatus: () => boolean | null
     startPoolingDeviceStatus: () => () => void
@@ -107,6 +108,8 @@ class ExperimentStore implements ExperimentStoreInterface {
         }
     }
 
+    getHistoryMeasurements = async () => await experimentService.getMeasurementHistory()
+
     isMeasurementStarted = () => this._measurementStarted;
 
     getMeasurements = () => this._measurements;
@@ -115,34 +118,43 @@ class ExperimentStore implements ExperimentStoreInterface {
         let stopped = false;
         let timer: ReturnType<typeof setTimeout>;
 
-        this._setMeasurements([])
-
         const tick = async () => {
-            if (stopped) {
-                return;
-            }
+            if (stopped) return;
 
             try {
                 const measurement = await experimentService.getMeasurement();
-                if (!stopped && measurement) {   // pomija null
+                if (!stopped && measurement) {
                     this._addMeasurement(measurement);
                 }
             } catch (error) {
-                console.error("Błąd pobierania pomiaru", error);
             }
 
             if (!stopped) {
                 timer = setTimeout(tick, POLL_INTERVAL_MS_MEASUREMENT);
             }
-        }
+        };
 
-        timer = setTimeout(tick, POLL_INTERVAL_MS_MEASUREMENT);
+        const init = async () => {
+            try {
+                const history = await this.getHistoryMeasurements();
+                if (!stopped) {
+                    this._setMeasurements(history);   // zastępuje, nie dokleja
+                }
+            } catch (error) {
+            }
+
+            if (!stopped) {
+                timer = setTimeout(tick, POLL_INTERVAL_MS_MEASUREMENT);
+            }
+        };
+
+        void init();
 
         return () => {
             stopped = true;
             clearTimeout(timer);
         };
-    }
+    };
 
     getDeviceStatus = () => {
         return this._deviceStatus;

@@ -2,7 +2,7 @@ import { observer } from "mobx-react-lite";
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card.tsx";
 import {Box, Braces, Layers, type LucideIcon, NotebookPen, Ruler, Waves} from "lucide-react";
 import {en} from "@/text/en.ts";
-import {formPrefix} from "@/containers/pages/constants.ts";
+import {deviceFormPrefix} from "@/containers/pages/constants.ts";
 import {Controller, type UseFormReturn} from "react-hook-form";
 import * as z from "zod";
 import {Input} from "@/components/ui/input.tsx";
@@ -26,7 +26,7 @@ const FittingsSettingsPage = observer((props: FittingsSettingsPageProps) => {
 
 
             <div className="w-full space-y-6 flex flex-col items-start pt-10">
-                <form id={formPrefix} onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-6">
+                <form id={deviceFormPrefix} onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-6">
                     <fieldset className="w-full space-y-6 group">
                         <div className="flex flex-col md:flex-row gap-6 w-full">
                             <div className="w-full md:w-1/2">
