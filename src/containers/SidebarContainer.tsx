@@ -5,43 +5,43 @@ import * as React from "react";
 import {useLocation, useNavigate} from "react-router-dom";
 import {useCallback, useEffect} from "react";
 import {roots} from "@/roots/root.tsx";
-import type {DataStoreInterface} from "@/stores/data-store.ts";
 import {toast} from "sonner";
 import {en} from "@/text/en.ts";
 import type {ProviderName} from "@/lib/firebase.ts";
 import type {AuthStateInterface} from "@/stores/auth-store.ts";
+import type {ExperimentStoreInterface} from "@/stores/experiment-store.ts";
 
 
 interface SidebarContainerProps {
-    dataStore: DataStoreInterface;
+    experimentStore: ExperimentStoreInterface;
     authStore: AuthStateInterface;
 }
 
 const SidebarContainer = observer((props: SidebarContainerProps) => {
-    const { dataStore, authStore } = props;
+    const { experimentStore, authStore } = props;
     const location = useLocation();
 
     const navigate = useNavigate();
 
-    useEffect(() => dataStore.startPollingDeviceStatus(), [dataStore]);
+    useEffect(() => experimentStore.startPoolingDeviceStatus(), [experimentStore]);
 
     const getDevices = React.useCallback(async (): Promise<Device[]>  => {
-        const stored =  await dataStore.getAllDevices()
+        const stored =  await experimentStore.getAllDevices()
 
         return stored;
-    }, [dataStore]);
+    }, [experimentStore]);
 
     const setSelectedDevice = useCallback((device: Device) => {
-        dataStore.setDevice(device);
-    }, [dataStore]);
+        experimentStore.setDevice(device);
+    }, [experimentStore]);
 
     const deleteDevice = useCallback(async (hash: string) => {
         try {
-            await dataStore.deleteDevice(hash);
+            await experimentStore.deleteDevice(hash);
         } catch {
             toast.error(en.toast.deviceDeleteFailed);
         }
-    }, [dataStore]);
+    }, [experimentStore]);
 
 
     const handleNavigateToDevice = useCallback((variant: "inspect" | "edit" | "add", deviceName?: string, deviceId?: string) => {
@@ -60,9 +60,9 @@ const SidebarContainer = observer((props: SidebarContainerProps) => {
 
     const handleNavigateToFittingsDashboard = useCallback(() => navigate(`/${roots.fittingsDashboard}`),[navigate]);
 
-    const handleOnStart = useCallback(async () => await dataStore.startExperiment(), [dataStore]);
+    const handleOnStart = useCallback(async () => await experimentStore.startMeasurement(), [experimentStore]);
 
-    const handleOnStop = useCallback(async () => await dataStore.stopExperiment(), [dataStore])
+    const handleOnStop = useCallback(async () => await experimentStore.stopMeasurement(), [experimentStore])
 
 
     const showDQQSControlPanel = useCallback(() => {
@@ -84,7 +84,7 @@ const SidebarContainer = observer((props: SidebarContainerProps) => {
             handleNavigateToDataTable={handleNavigateToDataTable}
             handleNavigateToFittingsSettings={handleNavigateToFittingsSettings}
             handleNavigateToFittingsDashboard={handleNavigateToFittingsDashboard}
-            getDeviceConnectionStatus={dataStore.getStatus}
+            getDeviceConnectionStatus={experimentStore.getDeviceStatus}
             handleOnStart={handleOnStart}
             handleOnStop={handleOnStop}
             showDQQSControlPanel={showDQQSControlPanel}

@@ -14,19 +14,19 @@ import DeviceCell from "@/components/layout/data-table/DeviceCell.tsx";
 import type {LogoKey} from "@/models/device/device.ts";
 import DateCell from "@/components/layout/data-table/DateCell.tsx";
 import {useCallback, useEffect, useState} from "react";
-import type {DataStoreInterface} from "@/stores/data-store";
 import {toast} from "sonner";
 import { Button } from "@/components/ui/button";
 import {ArrowDown, ArrowUp, ArrowUpDown} from "lucide-react";
+import type {ExperimentStoreInterface} from "@/stores/experiment-store.ts";
 
 
 export interface DataTablePageProps {
-    dataStore: DataStoreInterface;
+    experimentStore: ExperimentStoreInterface;
 }
 
 
 const DataTablePageContainer = observer((props: DataTablePageProps) => {
-    const { dataStore } = props;
+    const { experimentStore } = props;
 
     const [data, setData] = useState<z.infer<typeof dataTableSchema>[]>([]);
     const [pageCount, setPageCount] = useState(0);
@@ -47,12 +47,14 @@ const DataTablePageContainer = observer((props: DataTablePageProps) => {
 
         const timeoutId = setTimeout(async () => {
             try {
-                const {items, total} = await dataStore.listMeasurements(
+                const {items, total} = await experimentStore.listMeasurements(
                     columnFilters,
                     pagination.pageIndex,
                     pagination.pageSize,
                 );
                 if (cancelled) return;
+
+               console.warn({items, total})
 
                 setData(items);
                 setPageCount(Math.ceil(total / pagination.pageSize));
@@ -71,7 +73,7 @@ const DataTablePageContainer = observer((props: DataTablePageProps) => {
             cancelled = true;
             clearTimeout(timeoutId);
         };
-    }, [dataStore, pagination.pageIndex, pagination.pageSize, columnFilters]);
+    }, [experimentStore, pagination.pageIndex, pagination.pageSize, columnFilters]);
 
     useEffect(() => {
         setPagination((prev) => ({ ...prev, pageIndex: 0 }));

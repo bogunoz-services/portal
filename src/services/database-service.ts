@@ -1,8 +1,6 @@
 import type {MeasurementFilter} from "@/models/measurement/measurement-filter.ts";
 import type { MeasurementsPage } from "@/models/measurement/measurements-page.ts";
 import type {MeasurementWire} from "@/models/measurement/measurement-wire.ts";
-import type {WSClient} from "@/services/web-socket/base-ws-client.ts";
-import {wsClient} from "@/services/web-socket/ws-client.ts";
 import type {Device} from "@/models/device/device.ts";
 import {dataPlatformApiClient} from "@/services/api/data-platform-api-client.ts";
 import {BaseResponseType} from "@/services/api/base-api-client.ts";

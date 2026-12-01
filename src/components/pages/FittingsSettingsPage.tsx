@@ -11,6 +11,8 @@ import {Separator} from "@/components/ui/separator.tsx";
 import {fittingsFormFields, fittingsFormSchema} from "@/features/fittings/fittings-form-schema.ts";
 import {cn} from "cn";
 
+export type FittingsFormValues = z.infer<typeof fittingsFormSchema>;
+
 interface FittingsSettingsPageProps {
     form: UseFormReturn<any, any, any>
     onSubmit: (data: z.infer<typeof fittingsFormSchema>) => Promise<void>

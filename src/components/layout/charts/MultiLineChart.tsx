@@ -16,6 +16,7 @@ interface MultiLineChartProps {
     unit: string;
     series: ChartSeries[];
     xUnit?: string;
+    xScale?: "value" | "log";   // <-- nowe
     minimal?: boolean;
     height?: number;
 }
@@ -40,9 +41,10 @@ const MultiLineChart = observer((props: MultiLineChartProps) => {
                 ? { top: 4, right: 4, bottom: 4, left: 4 }
                 : { top: 40, right: 16, bottom: 24, left: 48 },
             xAxis: {
-                type: "value",
+                type: props.xScale ?? "value",
+                logBase: 10,                         // ignorowane dla "value"
                 show: !props.minimal,
-                scale: true,
+                scale: props.xScale !== "log",       // scale dotyczy tylko osi liniowej
                 name: props.xUnit,
                 nameTextStyle: { color: theme.textColor },
                 axisLine: { lineStyle: { color: theme.axisLineColor } },
@@ -76,7 +78,7 @@ const MultiLineChart = observer((props: MultiLineChartProps) => {
             })),
             backgroundColor: "transparent",
         };
-    }, [props.series, props.unit, props.xUnit, props.minimal, themeVersion]);
+    }, [props.series, props.unit, props.xUnit, props.minimal, themeVersion, props.xScale]);
 
     return (
         <EChartsReact

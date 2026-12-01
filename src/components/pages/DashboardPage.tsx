@@ -9,31 +9,48 @@ export interface MetricData {
 }
 
 interface DashboardPageProps {
-    t1: MetricData;
-    t2: MetricData;
+    t1_v: MetricData;
+    t2_v: MetricData
+    t1_t: MetricData;
+    t2_t: MetricData
     voltage: MetricData;
 }
 
 const DashboardPage = observer((props: DashboardPageProps) => {
-    const {t1, t2, voltage} = props;
+    const {t1_v, t2_v, t1_t, t2_t, voltage} = props;
 
     return (
         <>
             <div className="grid grid-cols-1 gap-4 pt-6 lg:grid-cols-2">
                 <MetricCard
-                    title={en.dashboardPage.charts.thermocouple_1}
-                    value={t1.value}
-                    unit="°C"
-                    isStable={t1.isStable}
-                    data={t1.data}
+                    title={en.dashboardPage.charts.thermocouple_1_vol}
+                    value={t1_v.value}
+                    unit="V"
+                    isStable={t1_v.isStable}
+                    data={t1_v.data}
                 />
 
                 <MetricCard
-                    title={en.dashboardPage.charts.thermocouple_2}
-                    value={t2.value}
+                    title={en.dashboardPage.charts.thermocouple_2_vol}
+                    value={t2_v.value}
+                    unit="V"
+                    isStable={t2_v.isStable}
+                    data={t2_v.data}
+                />
+                <MetricCard
+                    title={en.dashboardPage.charts.thermocouple_1_temp}
+                    value={t1_t.value}
                     unit="°C"
-                    isStable={t2.isStable}
-                    data={t2.data}
+                    isStable={t1_t.isStable}
+                    data={t1_t.data}
+                />
+
+                <MetricCard
+                    title={en.dashboardPage.charts.thermocouple_2_temp}
+                    value={t2_t.value}
+                    unit="°C"
+                    isStable={t2_t.isStable}
+                    data={t2_t.data}
                 />
 
                 <div className="lg:col-span-2">
@@ -41,7 +58,7 @@ const DashboardPage = observer((props: DashboardPageProps) => {
                         title={en.dashboardPage.charts.voltage}
                         value={voltage.value}
                         unit="V"
-                        isStable={voltage.isStable}
+                        isStable={true}
                         data={voltage.data}
                     />
                 </div>

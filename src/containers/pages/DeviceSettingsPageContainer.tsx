@@ -10,18 +10,18 @@ import {useNavigate, useParams} from "react-router-dom";
 import {roots} from "@/roots/root.tsx";
 import type {Device} from "@/models/device/device.ts";
 import {en} from "@/text/en.ts";
-import type {DataStoreInterface} from "@/stores/data-store.ts";
+import type {ExperimentStoreInterface} from "@/stores/experiment-store.ts";
 
 
 export interface DeviceSettingsPageContainerProps {
-    dataStore: DataStoreInterface
+    experimentStore: ExperimentStoreInterface
 }
 
 
 const DeviceSettingsPageContainer = observer((props: DeviceSettingsPageContainerProps) => {
     const { variant, deviceName, deviceId } = useParams();
 
-    const { dataStore } = props;
+    const { experimentStore } = props;
 
     const navigate = useNavigate();
 
@@ -42,7 +42,7 @@ const DeviceSettingsPageContainer = observer((props: DeviceSettingsPageContainer
 
         const load = async () => {
             if (validVariant !== "add" && deviceId) {
-                const existingDevice = await dataStore.getDevice(deviceId);
+                const existingDevice = await experimentStore.getDevice(deviceId);
 
                 form.reset({
                     name: existingDevice.name,
@@ -69,7 +69,7 @@ const DeviceSettingsPageContainer = observer((props: DeviceSettingsPageContainer
 
         load()
 
-    }, [dataStore, deviceId, validVariant, form]);
+    }, [experimentStore, deviceId, validVariant, form]);
 
     const onSubmit = useCallback(async (data: z.infer<typeof deviceFormSchema>) => {
         const device: Device = {
@@ -82,12 +82,12 @@ const DeviceSettingsPageContainer = observer((props: DeviceSettingsPageContainer
             port: data.port
         };
 
-        await dataStore.addDevice(device)
+        await experimentStore.addDevice(device)
 
 
         toast.success(en.toast.deviceAdd)
 
-    }, [dataStore, deviceId]);
+    }, [experimentStore, deviceId]);
 
     const onUpdate = useCallback(async (data: z.infer<typeof deviceFormSchema>) => {
         const device: Device = {
@@ -100,20 +100,20 @@ const DeviceSettingsPageContainer = observer((props: DeviceSettingsPageContainer
             port: data.port
         };
 
-        await dataStore.updateDevice(device)
+        await experimentStore.updateDevice(device)
 
 
         toast.success(en.toast.deviceUpdate)
 
-    }, [dataStore, deviceId]);
+    }, [experimentStore, deviceId]);
 
     const handleDelete = useCallback(() => {
         if (deviceId) {
-            dataStore.deleteDevice(deviceId);
+            experimentStore.deleteDevice(deviceId);
             toast.info(en.toast.deviceDelete);
             navigate(`/${roots.device}/add`);
         }
-    }, [dataStore, deviceId, navigate]);
+    }, [experimentStore, deviceId, navigate]);
 
     const handleEditability = useCallback((variant?: "inspect" | "edit" | "add"): boolean => {
         return variant == "inspect";
@@ -129,6 +129,7 @@ const DeviceSettingsPageContainer = observer((props: DeviceSettingsPageContainer
     }, [navigate, deviceName, deviceId]);
 
 
+    const getUsbResources = useCallback(async () => await experimentStore.getUsbResources(),[experimentStore])
 
     return (
         <DeviceSettingsPage
@@ -139,6 +140,7 @@ const DeviceSettingsPageContainer = observer((props: DeviceSettingsPageContainer
             handleEditability={handleEditability}
             handleNavigateToDevice={handleNavigateToDevice}
             handleDelete={handleDelete}
+            getUsbResources={getUsbResources}
         />
     );
 

@@ -1,7 +1,6 @@
 import {initializeApp} from "firebase/app";
 import {
     getAuth,
-    signInWithPopup,
     GoogleAuthProvider,
     FacebookAuthProvider,
     OAuthProvider,

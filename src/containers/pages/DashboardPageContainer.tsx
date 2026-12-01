@@ -1,35 +1,54 @@
 import {observer} from "mobx-react-lite";
 import DashboardPage from "@/components/pages/DashboardPage.tsx";
-import type {DataStoreInterface} from "@/stores/data-store.ts";
+import type {ExperimentStoreInterface} from "@/stores/experiment-store.ts";
+import {useEffect, useState} from "react";
+import type {ExperimentMeasurements} from "@/models/experiment/experiment-measurement.ts";
 
 
 interface DashboardPageContainerProps {
-    dataStore: DataStoreInterface;
+    experimentStore: ExperimentStoreInterface;
 }
 
 const DashboardPageContainer = observer((props: DashboardPageContainerProps) => {
-    const {dataStore} = props
+    const {experimentStore} = props;
 
-    const status = dataStore.getExperimentStatus();
-    const temperaturesStable = status?.state === "MEASURING_VOLTAGE" || status?.state === "DONE";
-    const voltageStable = status?.state === "DONE";
+    const isStarted = experimentStore.isMeasurementStarted();
+
+    useEffect(() => {
+        if (!isStarted) return;
+
+        return experimentStore.startPoolingMeasurement();
+    }, [experimentStore, isStarted]);
+
+    const measurements = experimentStore.getMeasurements();
+    const last = measurements.at(-1);
 
     return (
         <DashboardPage
-            t1={{
-                value: status?.thermocouple_1_temperature ?? null,
-                isStable: temperaturesStable,
-                data: dataStore.getT1Series(),
+            t1_v={{
+                value: last?.ref_voltage_e ?? null,
+                isStable: last?.stability_e ?? false,
+                data: measurements.map(m => m.ref_voltage_e),
             }}
-            t2={{
-                value: status?.thermocouple_2_temperature ?? null,
-                isStable: temperaturesStable,
-                data: dataStore.getT2Series(),
+            t2_v={{
+                value: last?.ref_voltage_w ?? null,
+                isStable: last?.stability_w ?? false,
+                data: measurements.map(m => m.ref_voltage_w),
+            }}
+            t1_t={{
+                value: last?.temperature_e ?? null,
+                isStable: last?.stability_e ?? false,
+                data: measurements.map(m => m.temperature_e),
+            }}
+            t2_t={{
+                value: last?.temperature_w ?? null,
+                isStable: last?.stability_w ?? false,
+                data: measurements.map(m => m.temperature_w),
             }}
             voltage={{
-                value: status?.voltage ?? null,
-                isStable: true,
-                data: dataStore.getVoltageSeries(),
+                value: last?.voltage ?? null,
+                isStable: (last?.stability_e && last?.stability_w) ?? false,
+                data: measurements.map(m => m.voltage),
             }}
         />
     )

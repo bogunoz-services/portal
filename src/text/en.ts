@@ -35,8 +35,10 @@ export const en = {
     },
     dashboardPage: {
         charts: {
-            thermocouple_1: "Thermocouple 1",
-            thermocouple_2: "Thermocouple 2",
+            thermocouple_1_vol: "Thermocouple 1 - Voltage",
+            thermocouple_2_vol: "Thermocouple 2 - Voltage",
+            thermocouple_1_temp: "Thermocouple 1 - Temperature",
+            thermocouple_2_temp: "Thermocouple 2 - Temperature",
             voltage: "Voltage",
         },
         dataKey: {
@@ -97,6 +99,11 @@ export const en = {
         deviceDelete: "Device deleted",
         deviceDeleteFailed: "Device can not be deleted.",
         loadingError: "Failed to load data.",
+        deviceNotSelected: "Device not selected.",
+        startError: "Something go wrong while starting new measurement.",
+        startOk: "Starting new measurement",
+        stopError: "Something go wrong while stopping new measurement.",
+        stopOk: "Stopping new measurement",
     },
     fittingsSettingsPage: {
         PTRForwardModelsLabel: "PTR Forward",

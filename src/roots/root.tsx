@@ -4,11 +4,11 @@ import {en} from "@/text/en.ts";
 import DeviceSettingsPageContainer from "@/containers/pages/DeviceSettingsPageContainer.tsx";
 import DataTablePageContainer from "@/containers/pages/DataTablePageContainer.tsx";
 import DashboardPageContainer from "@/containers/pages/DashboardPageContainer.tsx";
-import {dataStore} from "@/stores/data-store.ts";
 import FittingsSettingsPageContainer from "@/containers/pages/FittingsSettingsPageContainer.tsx";
 import FittingsDashboardPageContainer from "@/containers/pages/FittingsDashboardPageContainer.tsx";
 import LoginDialog from "@/components/layout/sidebar/LoginDialog.tsx";
 import {authStore} from "@/stores/auth-store.ts";
+import {experimentStore} from "@/stores/experiment-store.ts";
 
 export const roots = {
     dashboard: "dashboard",
@@ -21,18 +21,18 @@ export const roots = {
 export const router = createBrowserRouter([
     {
         path: "/",
-        element: <SidebarContainer dataStore={dataStore} authStore={authStore}/>,
+        element: <SidebarContainer experimentStore={experimentStore} authStore={authStore}/>,
         handle: { crumb: () => en.crumbs.root },
         children: [
             {
                 index: true,
                 path: `${roots.dashboard}`,
-                element: <DashboardPageContainer dataStore={dataStore} />,
+                element: <DashboardPageContainer experimentStore={experimentStore} />,
                 handle: { crumb: () => en.crumbs.dashboardPage },
             },
             {
                 path: `${roots.device}/:variant/:deviceName?/:deviceId?`,
-                element: <DeviceSettingsPageContainer dataStore={dataStore} />,
+                element: <DeviceSettingsPageContainer experimentStore={experimentStore} />,
                 handle: {
                     crumb: (data) => {
                         const { variant, deviceName, deviceId } = data.params;
@@ -46,7 +46,7 @@ export const router = createBrowserRouter([
             },
             {
                 path: `${roots.dataTable}`,
-                element: <DataTablePageContainer dataStore={dataStore} />,
+                element: <DataTablePageContainer experimentStore={experimentStore} />,
                 handle: {crumb: () => en.crumbs.dataTablePage},
             },
             {

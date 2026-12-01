@@ -13,6 +13,7 @@ import {deviceFormFields, type deviceFormSchema} from "@/features/daqqs/device-f
 import {Separator} from "@/components/ui/separator.tsx";
 import {ButtonGroup} from "@/components/ui/button-group.tsx";
 import {Button} from "@/components/ui/button.tsx";
+import {useEffect, useState} from "react";
 
 
 
@@ -23,13 +24,27 @@ interface DeviceSettingsPageProps {
     handleEditability: (variant?: "inspect" | "edit" | "add") => boolean;
     handleNavigateToDevice: (variant: ("inspect" | "edit" | "add")) => void
     handleDelete: () => void
+    getUsbResources: () => Promise<string[]>
     variant?: "inspect" | "edit" | "add"
 }
 
 
 const DeviceSettingsPage = observer((props: DeviceSettingsPageProps) => {
-    const { form, onSubmit, onUpdate, variant, handleEditability, handleNavigateToDevice, handleDelete } = props;
+    const { form, onSubmit, onUpdate, variant, handleEditability, handleNavigateToDevice, handleDelete, getUsbResources } = props;
     const disable = handleEditability(variant);
+    const [resources, setResources] = useState<string[]>([]);
+
+    useEffect(() => {
+        const load = async () => {
+            try {
+                setResources(await getUsbResources());
+            } catch (error) {
+                setResources([]);
+            }
+        }
+
+        load()
+    }, []);
 
     return (
         <div className="min-h-screen p-6 flex flex-col pl-10 pr-10">
@@ -49,12 +64,14 @@ const DeviceSettingsPage = observer((props: DeviceSettingsPageProps) => {
                                 <UsbDeviceMapping
                                     form={form}
                                     disabled={disable}
+                                    resources={resources}
                                 />
                             </div>
                             <div className="w-full md:w-7/12">
                                 <DaqsMapping
                                     form={form}
                                     disabled={disable}
+                                    resources={resources}
                                 />
                             </div>
                         </div>
@@ -146,13 +163,15 @@ const ContextButtons = observer((
 });
 
 
+
 const DaqsMapping = observer((
     props: {
         form: UseFormReturn
         disabled: boolean
+        resources: string[]
     }
 ) => {
-    const { form, disabled } = props;
+    const { form, disabled, resources } = props;
 
     return (
         <Card className="shadow-none bg-transparent">
@@ -270,9 +289,10 @@ const UsbDeviceMapping = observer((
     props: {
         form: UseFormReturn
         disabled: boolean
+        resources: string[]
     }
 ) => {
-    const {form, disabled} = props;
+    const {form, disabled, resources} = props;
 
     return (
         <Card className="shadow-none bg-transparent">
@@ -294,13 +314,13 @@ const UsbDeviceMapping = observer((
                     render={({ field, fieldState }) => (
                         <div className="flex gap-2 w-full">
                             <FieldLabel className="text-xs font-medium text-nowrap">
-                                {en.devicePage.portLabel}
+                                {en.devicePage.resourceAddress}
                             </FieldLabel>
                             <Separator orientation="vertical" />
                             <div className="flex flex-col gap-1 flex-1">
                                 <Input
                                     {...field}
-                                    placeholder="/dev/ttyUSB0"
+                                    placeholder="USB0::0x05E6::..."
                                     aria-invalid={fieldState.invalid}
                                 />
                                 {fieldState.error && (
@@ -389,3 +409,7 @@ const SlotChannelRaw = observer((
 
 
 export default DeviceSettingsPage;
+
+function useCallback(arg0: () => Promise<void>, arg1: (() => Promise<string[]>)[]) {
+    throw new Error("Function not implemented.");
+}
