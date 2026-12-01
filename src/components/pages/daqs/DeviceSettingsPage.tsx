@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import {Controller, type UseFormReturn, useFormState} from "react-hook-form";
 import * as z from "zod";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
-import {deviceFormPrefix} from "@/containers/pages/constants";
+import {deviceFormPrefix} from "@/containers/pages/constants.ts";
 import {deviceFormFields, type deviceFormSchema} from "@/features/daqqs/device-form.schema.ts";
 import {Separator} from "@/components/ui/separator.tsx";
 import {ButtonGroup} from "@/components/ui/button-group.tsx";

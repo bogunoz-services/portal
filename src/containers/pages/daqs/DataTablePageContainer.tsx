@@ -1,5 +1,5 @@
 import {observer} from "mobx-react-lite";
-import DataTablePage from "@/components/pages/DataTablePage.tsx";
+import DataTablePage from "@/components/pages/daqs/DataTablePage.tsx";
 import {z} from "zod"
 import {dataTableColumns, type dataTableSchema, dataTableFeatures} from "@/features/daqqs/data-table.schema.ts";
 import {
@@ -15,7 +15,7 @@ import type {LogoKey} from "@/models/device/device.ts";
 import DateCell from "@/components/layout/data-table/DateCell.tsx";
 import {useCallback, useEffect, useState} from "react";
 import {toast} from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button.tsx";
 import {ArrowDown, ArrowUp, ArrowUpDown} from "lucide-react";
 import type {ExperimentStoreInterface} from "@/stores/experiment-store.ts";
 

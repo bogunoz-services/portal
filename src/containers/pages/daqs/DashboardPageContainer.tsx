@@ -6,8 +6,8 @@ import {z} from "zod";
 import {useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import type {LineSeries} from "@/components/layout/charts/LiveChart.tsx";
-import { en } from "@/text/en";
-import DashboardPage from "@/components/pages/DashboardPage.tsx";
+import { en } from "@/text/en.ts";
+import DashboardPage from "@/components/pages/daqs/DashboardPage.tsx";
 
 export interface MetricSeries extends LineSeries {
     title: string;

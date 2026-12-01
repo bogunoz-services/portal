@@ -16,7 +16,6 @@ import {SortableContext, verticalListSortingStrategy} from "@dnd-kit/sortable";
 import {useMemo} from "react";
 import type {UniqueIdentifier} from "@dnd-kit/core";
 import {Card, CardContent, CardHeader} from "@/components/ui/card.tsx";
-import {ScrollArea} from "@/components/ui/scroll-area.tsx";
 import {en} from "@/text/en.ts";
 import MultiLineChart, {type ChartSeries} from "@/components/layout/charts/MultiLineChart.tsx";
 
@@ -39,7 +38,6 @@ interface FittingsTableProps {
 }
 
 interface FittingsDashboardPageProps extends FittingsTableProps {
-
 }
 
 const freqs = Array.from({length: 60}, (_, i) => 10 ** (i / 12)); // 1 Hz ... ~100 kHz
@@ -72,11 +70,13 @@ export const mockPhase: ChartSeries[] = [
 ];
 
 const FittingsDashboardPage = observer((props: FittingsDashboardPageProps) => {
+
     return (
         <div>
 
             <FittingsTable {...props} />
             <div className="flex flex-col gap-8 p-10">
+
                 <FittingsPtrChart
                     title={en.fittingsDashboardPage.charts.amplitudeChart}
                     unit="a.u."

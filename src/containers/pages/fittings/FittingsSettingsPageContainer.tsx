@@ -3,7 +3,7 @@ import {useForm} from "react-hook-form";
 import * as z from "zod";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {fittingsFormSchema} from "@/features/fittings/fittings-form-schema.ts";
-import FittingsSettingsPage from "@/components/pages/FittingsSettingsPage.tsx";
+import FittingsSettingsPage from "@/components/pages/fittings/FittingsSettingsPage.tsx";
 import {en} from "@/text/en.ts";
 
 const FittingsSettingsPageContainer = observer(() => {

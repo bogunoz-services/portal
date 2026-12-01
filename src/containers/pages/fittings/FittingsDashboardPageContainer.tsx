@@ -1,5 +1,5 @@
 import {observer} from "mobx-react-lite";
-import FittingsDashboardPage from "@/components/pages/FittingsDashboardPage.tsx";
+import FittingsDashboardPage from "@/components/pages/fittings/FittingsDashboardPage.tsx";
 import {useEffect, useState} from "react";
 import {z} from "zod";
 import {

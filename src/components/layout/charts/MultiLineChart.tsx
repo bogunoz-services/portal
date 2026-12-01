@@ -72,8 +72,10 @@ const MultiLineChart = observer((props: MultiLineChartProps) => {
                 type: "line",
                 data: s.data,
                 color: s.color ?? theme.seriesColors[i % theme.seriesColors.length],
-                smooth: true,
-                symbol: "none",
+                smooth: false,              // proste odcinki między punktami
+                symbol: "circle",           // kształt punktu
+                symbolSize: 6,
+                showSymbol: !props.minimal, // w trybie minimal bez punktów
                 lineStyle: { width: 2 },
             })),
             backgroundColor: "transparent",

@@ -27,7 +27,7 @@ import {Label} from "@/components/ui/label.tsx";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select.tsx";
 import {Input} from "@/components/ui/input.tsx";
 import {Popover, PopoverContent, PopoverTrigger} from "@/components/ui/popover.tsx";
-import {Field, FieldGroup, FieldLabel} from "@/components/ui/field";
+import {Field, FieldGroup, FieldLabel} from "@/components/ui/field.tsx";
 import { format } from "date-fns"
 import {Calendar} from "@/components/ui/calendar.tsx";
 import DataTableFooter from "@/components/layout/data-table/DataTableFooter.tsx";

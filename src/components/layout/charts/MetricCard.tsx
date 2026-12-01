@@ -1,7 +1,7 @@
 import {observer} from "mobx-react-lite";
 import {Card, CardContent, CardHeader} from "@/components/ui/card.tsx";
 import LiveMultiChart from "@/components/layout/charts/LiveMultiChart.tsx";
-import type { MetricSeries } from "@/containers/pages/DashboardPageContainer";
+import type { MetricSeries } from "@/containers/pages/daqs/DashboardPageContainer.tsx";
 
 
 

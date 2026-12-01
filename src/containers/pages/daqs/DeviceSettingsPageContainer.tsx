@@ -5,7 +5,7 @@ import {zodResolver} from "@hookform/resolvers/zod";
 import {toast} from "sonner";
 import {useCallback, useEffect} from "react";
 import { deviceFormSchema } from "@/features/daqqs/device-form.schema.ts";
-import DeviceSettingsPage from "@/components/pages/DeviceSettingsPage.tsx";
+import DeviceSettingsPage from "@/components/pages/daqs/DeviceSettingsPage.tsx";
 import {useNavigate, useParams} from "react-router-dom";
 import {roots} from "@/roots/root.tsx";
 import type {Device} from "@/models/device/device.ts";
