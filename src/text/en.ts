@@ -1,32 +1,4 @@
 export const en = {
-    app: {
-        name: "DAQQS",
-        tagline: "Measurement platform",
-    },
-    pages: {
-        dashboard: {
-            title: "Live Dashboard",
-            description: "Real-time readings from the selected acquisition device.",
-        },
-        dataTable: {
-            title: "Experiment Data",
-            description: "Browse, filter and review recorded measurements.",
-        },
-        device: {
-            addTitle: "New Device",
-            inspectTitle: "Device Details",
-            editTitle: "Edit Device",
-            description: "Configure addressing and channel mapping of the acquisition hardware.",
-        },
-        fittingsSettings: {
-            title: "Fittings Experiment Settings",
-            description: "Upload measurement data and set fixed parameters of the PTR model.",
-        },
-        fittingsDashboard: {
-            title: "Fittings Dashboard",
-            description: "Select a fitting run to compare experiment data with the model.",
-        },
-    },
     header: {
         start: "Start",
         stop: "Stop",
@@ -85,16 +57,6 @@ export const en = {
             apply: "Apply",
             reset: "Reset",
         },
-        chartForm: {
-            title: "Chart range",
-            windowSize: "Window",
-            xMin: "X min",
-            xMax: "X max",
-            yMin: "Y min",
-            yMax: "Y max",
-            auto: "auto",
-        },
-        latest: "Latest reading",
     },
     devicePage: {
         title: "Device Settings",

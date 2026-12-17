@@ -31,10 +31,16 @@ const MultiLineChart = observer((props: MultiLineChartProps) => {
             legend: props.minimal ? { show: false } : {
                 top: 0,
                 right: 0,
-                textStyle: { color: theme.textColor },
+                icon: "roundRect",
+                itemWidth: 10,
+                itemHeight: 10,
+                textStyle: { color: theme.textColor, fontFamily: theme.fontFamily },
             },
             tooltip: {
                 trigger: "axis",
+                backgroundColor: theme.tooltipBackground,
+                borderColor: theme.tooltipBorder,
+                textStyle: { color: theme.tooltipText, fontFamily: theme.fontFamily, fontSize: 12 },
                 valueFormatter: (v: number) => `${v} ${props.unit}`,
             },
             grid: props.minimal
@@ -48,6 +54,7 @@ const MultiLineChart = observer((props: MultiLineChartProps) => {
                 name: props.xUnit,
                 nameTextStyle: { color: theme.textColor },
                 axisLine: { lineStyle: { color: theme.axisLineColor } },
+                axisTick: { show: false },
                 axisLabel: { color: theme.textColor },
                 splitLine: { show: false },
             },
@@ -74,7 +81,7 @@ const MultiLineChart = observer((props: MultiLineChartProps) => {
                 color: s.color ?? theme.seriesColors[i % theme.seriesColors.length],
                 smooth: false,              // proste odcinki między punktami
                 symbol: "circle",           // kształt punktu
-                symbolSize: 6,
+                symbolSize: 5,
                 showSymbol: !props.minimal, // w trybie minimal bez punktów
                 lineStyle: { width: 2 },
             })),

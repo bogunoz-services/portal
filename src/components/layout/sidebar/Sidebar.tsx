@@ -12,19 +12,19 @@ import {
 } from "@/components/ui/breadcrumb.tsx"
 import type { Device } from "@/models/device/device.ts"
 import { Outlet, useMatches } from "react-router-dom"
-import {Fragment, useCallback} from "react"
+import {Fragment, useState} from "react"
 import {Play, Square} from "lucide-react";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import {Button} from "@/components/ui/button.tsx";
+import ThemeToggle from "@/components/layout/header/ThemeToggle.tsx";
+import {en} from "@/text/en.ts";
+import {cn} from "cn";
+import type {NavigationHandler} from "@/roots/navigation-handler.ts";
 
 interface SidebarProps {
     setSelectedDevice: (device: Device) => void
     getDevices: () => Promise<Device[]>
     deleteDevice: (hash: string) => Promise<void>
-    handleNavigateToDevice: (variant: "inspect" | "edit" | "add", hash?: string) => void
-    handleNavigateToDashboard: () => void;
-    handleNavigateToDataTable: () => void;
-    handleNavigateToFittingsSettings: () => void;
-    handleNavigateToFittingsDashboard: () => void;
+    navigation: NavigationHandler
 
     getDeviceConnectionStatus: () => boolean | null;
 
@@ -32,13 +32,12 @@ interface SidebarProps {
     handleOnStop: () => Promise<void>
 
     showDQQSControlPanel: () => boolean
+    isMeasurementStarted: () => boolean
 }
 
 const Sidebar = observer((props: SidebarProps) => {
-    const { getDevices, deleteDevice, handleNavigateToDevice, getDeviceConnectionStatus,
-        handleNavigateToDashboard, handleNavigateToDataTable, handleNavigateToFittingsSettings,
-        handleNavigateToFittingsDashboard, setSelectedDevice, handleOnStart, handleOnStop,
-        showDQQSControlPanel } = props
+    const { getDevices, deleteDevice, navigation, getDeviceConnectionStatus, setSelectedDevice,
+        handleOnStart, handleOnStop, showDQQSControlPanel, isMeasurementStarted } = props
 
     return (
         <SidebarProvider>
@@ -47,17 +46,14 @@ const Sidebar = observer((props: SidebarProps) => {
                 setSelectedDevice={setSelectedDevice}
                 getDevices={getDevices}
                 deleteDevice={deleteDevice}
-                handleNavigateToDevice={handleNavigateToDevice}
-                handleNavigateToDashboard={handleNavigateToDashboard}
-                handleNavigateToDataTable={handleNavigateToDataTable}
-                handleNavigateToFittingsSettings={handleNavigateToFittingsSettings}
-                handleNavigateToFittingsDashboard={handleNavigateToFittingsDashboard}
+                navigation={navigation}
                 getDeviceConnectionStatus={getDeviceConnectionStatus}
             />
             <Inset
                 handleOnStop={handleOnStop}
                 handleOnStart={handleOnStart}
                 showDQQSControlPanel={showDQQSControlPanel}
+                isMeasurementStarted={isMeasurementStarted}
             />
         </SidebarProvider>
     )
@@ -68,9 +64,10 @@ const Inset = observer((
         handleOnStart: () => Promise<void>
         handleOnStop: () => Promise<void>
         showDQQSControlPanel: () => boolean
+        isMeasurementStarted: () => boolean
     }
 ) => {
-    const {handleOnStart, handleOnStop, showDQQSControlPanel} = props;
+    const {handleOnStart, handleOnStop, showDQQSControlPanel, isMeasurementStarted} = props;
     const matches = useMatches()
 
     const crumbs = matches
@@ -78,8 +75,8 @@ const Inset = observer((
         .map((m) => (m.handle as any).crumb(m))
 
     return (
-        <SidebarInset className="min-w-0">
-            <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear">
+        <SidebarInset className="min-w-0 overflow-hidden">
+            <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 backdrop-blur-xl supports-backdrop-filter:bg-background/60">
                 <div className="flex min-w-0 items-center gap-2 px-4">
                     <SidebarTrigger className="-ml-1" />
                     <Separator
@@ -93,7 +90,7 @@ const Inset = observer((
                                     {i > 0 && <BreadcrumbSeparator className="hidden md:block" />}
                                     <BreadcrumbItem className={i < crumbs.length - 1 ? "hidden md:block" : ""}>
                                         {i === crumbs.length - 1
-                                            ? <BreadcrumbPage>{crumb}</BreadcrumbPage>
+                                            ? <BreadcrumbPage className="font-medium">{crumb}</BreadcrumbPage>
                                             : <BreadcrumbLink href="#">{crumb}</BreadcrumbLink>}
                                     </BreadcrumbItem>
                                 </Fragment>
@@ -102,17 +99,18 @@ const Inset = observer((
                     </Breadcrumb>
                 </div>
 
-                {showDQQSControlPanel() && (
-                    <div className="ml-auto px-4">
+                <div className="ml-auto flex items-center gap-2 px-4">
+                    {showDQQSControlPanel() && (
                         <ControlPanel
                             handleOnStart={handleOnStart}
                             handleOnStop={handleOnStop}
+                            isMeasurementStarted={isMeasurementStarted}
                         />
-                    </div>
-                )}
+                    )}
+                    <ThemeToggle />
+                </div>
             </header>
-            <Separator orientation="horizontal"/>
-            <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 pt-0">
+            <div className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-1 flex-col gap-6 px-4 pb-10 md:px-6">
                 <Outlet />
             </div>
         </SidebarInset>
@@ -124,47 +122,58 @@ const ControlPanel = observer(
     (props: {
         handleOnStart: () => Promise<void>;
         handleOnStop: () => Promise<void>;
+        isMeasurementStarted: () => boolean;
     }) => {
-        const { handleOnStart, handleOnStop } = props;
+        const { handleOnStart, handleOnStop, isMeasurementStarted } = props;
+        const [pending, setPending] = useState(false);
+        const started = isMeasurementStarted();
 
-        const handleValueChange = async (value: string) => {
-            if (value === "start") {
-                await handleOnStart();
-            }
-
-            if (value === "stop") {
-                await handleOnStop();
+        const run = async (action: () => Promise<void>) => {
+            setPending(true);
+            try {
+                await action();
+            } finally {
+                setPending(false);
             }
         };
 
         return (
-            <ToggleGroup
-                type="single"
-                onValueChange={handleValueChange}
-                className="inline-flex items-center gap-0.5 rounded-lg border border-border/60 bg-background/80 p-0.5 shadow-sm backdrop-blur-xl"
-            >
-                <ToggleGroupItem
-                    value="start"
-                    title="Start"
-                    aria-label="Start"
-                    className="h-7 w-7 rounded-md"
+            <div className="flex items-center gap-0.5 rounded-lg border bg-card p-0.5">
+                <span
+                    className={cn(
+                        "mx-1.5 flex items-center gap-1.5 text-xs font-medium",
+                        started ? "text-success" : "text-muted-foreground",
+                    )}
+                    role="status"
                 >
-                    <Play
-                        className="h-3.5 w-3.5"
-                    />
-                </ToggleGroupItem>
-
-                <ToggleGroupItem
-                    value="stop"
-                    title="Stop"
-                    aria-label="Stop"
-                    className="h-7 w-7 rounded-md"
+                    <span className="relative flex size-2">
+                        {started && (
+                            <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-40" />
+                        )}
+                        <span className={cn("relative inline-flex size-2 rounded-full", started ? "bg-success" : "bg-muted-foreground/50")} />
+                    </span>
+                </span>
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    title={en.header.start}
+                    disabled={pending}
+                    onClick={() => run(handleOnStart)}
                 >
-                    <Square
-                        className="h-3.5 w-3.5"
-                    />
-                </ToggleGroupItem>
-            </ToggleGroup>
+                    <Play className="fill-current" />
+                    {en.header.start}
+                </Button>
+                <Button
+                    size="sm"
+                    variant={started ? "destructive" : "ghost"}
+                    title={en.header.stop}
+                    disabled={pending}
+                    onClick={() => run(handleOnStop)}
+                >
+                    <Square className="fill-current" />
+                    {en.header.stop}
+                </Button>
+            </div>
         );
     }
 );

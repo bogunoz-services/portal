@@ -1,19 +1,21 @@
 import { observer } from "mobx-react-lite";
 import { FieldError, FieldLabel } from "@/components/ui/field.tsx";
 import { en } from "@/text/en.ts";
-import {Link, Computer, CheckCircle2, PlusCircle, Trash2, PencilLine, Undo2, Usb} from "lucide-react";
+import {Computer, CheckCircle2, PlusCircle, Trash2, PencilLine, Undo2, Usb} from "lucide-react";
+import {Separator} from "@/components/ui/separator.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { LogoMap } from "@/models/device/logo-map.ts";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card.tsx";
+import { Card, CardContent } from "@/components/ui/card.tsx";
 import {Controller, type UseFormReturn, useFormState} from "react-hook-form";
 import * as z from "zod";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import {deviceFormPrefix} from "@/containers/pages/constants.ts";
 import {deviceFormFields, type deviceFormSchema} from "@/features/daqqs/device-form.schema.ts";
-import {Separator} from "@/components/ui/separator.tsx";
 import {ButtonGroup} from "@/components/ui/button-group.tsx";
 import {Button} from "@/components/ui/button.tsx";
 import {useEffect, useState} from "react";
+import SectionHeader from "@/components/layout/page/SectionHeader.tsx";
+import type {DeviceVariant} from "@/roots/routes.ts";
 
 
 
@@ -21,11 +23,11 @@ interface DeviceSettingsPageProps {
     form: UseFormReturn<any, any, any>
     onSubmit: (data: z.infer<typeof deviceFormSchema>) => Promise<void>
     onUpdate: (data: z.infer<typeof deviceFormSchema>) => Promise<void>
-    handleEditability: (variant?: "inspect" | "edit" | "add") => boolean;
-    handleNavigateToDevice: (variant: ("inspect" | "edit" | "add")) => void
+    handleEditability: (variant?: DeviceVariant) => boolean;
+    handleNavigateToDevice: (variant: DeviceVariant) => void
     handleDelete: () => void
     getUsbResources: () => Promise<string[]>
-    variant?: "inspect" | "edit" | "add"
+    variant?: DeviceVariant
 }
 
 
@@ -47,16 +49,18 @@ const DeviceSettingsPage = observer((props: DeviceSettingsPageProps) => {
     }, []);
 
     return (
-        <div className="min-h-screen p-6 flex flex-col pl-10 pr-10">
-           <ContextButtons
-               onUpdate={onUpdate}
-               variant={variant}
-               handleNavigateToDevice={handleNavigateToDevice}
-               handleDelete={handleDelete}
-               form={form}
-           />
+        <div className="flex flex-col gap-6 pt-6">
+            <div>
+                <ContextButtons
+                    onUpdate={onUpdate}
+                    variant={variant}
+                    handleNavigateToDevice={handleNavigateToDevice}
+                    handleDelete={handleDelete}
+                    form={form}
+                />
+            </div>
 
-            <div className="w-full space-y-6 flex flex-col items-start pt-10">
+            <div className="w-full space-y-6 flex flex-col items-start">
                 <form id={deviceFormPrefix} onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-6">
                     <fieldset disabled={disable} className="w-full space-y-6 group">
                         <div className="flex flex-col md:flex-row gap-6 w-full">
@@ -87,8 +91,8 @@ const DeviceSettingsPage = observer((props: DeviceSettingsPageProps) => {
 const ContextButtons = observer((
     props: {
         onUpdate: (data: z.infer<typeof deviceFormSchema>) => Promise<void>
-        variant?: "inspect" | "edit" | "add"
-        handleNavigateToDevice: (variant: ("inspect" | "edit" | "add")) => void
+        variant?: DeviceVariant
+        handleNavigateToDevice: (variant: DeviceVariant) => void
         handleDelete: () => void
         form: UseFormReturn<any, any, any>
     }
@@ -110,7 +114,7 @@ const ContextButtons = observer((
                     disabled={!isDirty}
                     onClick={() => form.reset()}
                 >
-                    <Undo2 className="size-4 mr-2" />
+                    <Undo2 className="size-4" />
                 </Button>
             </ButtonGroup>
         )
@@ -132,7 +136,7 @@ const ContextButtons = observer((
                     <PlusCircle/>
                     {en.devicePage.buttons.add}
                 </Button>
-                <Button onClick={() => handleDelete()} className="bg-destructive">
+                <Button variant="destructive" onClick={() => handleDelete()}>
                     <Trash2/>
                     {en.devicePage.buttons.delete}
                 </Button>
@@ -142,7 +146,7 @@ const ContextButtons = observer((
                     disabled={!isDirty}
                     onClick={() => form.reset()}
                 >
-                    <Undo2 className="size-4 mr-2" />
+                    <Undo2 className="size-4" />
                 </Button>
             </ButtonGroup>
         )
@@ -174,16 +178,12 @@ const DaqsMapping = observer((
     const { form, disabled, resources } = props;
 
     return (
-        <Card className="shadow-none bg-transparent">
-            <div className="flex items-center gap-2.5 mb-4">
-                <div className="p-2 rounded-lg">
-                    <Computer className="size-4" />
-                </div>
-                <div>
-                    <CardTitle className="text-sm font-semibold">{en.devicePage.daqsSectionTitle}</CardTitle>
-                    <CardDescription className="text text-sm">{en.devicePage.daqsSectionDescription}.</CardDescription>
-                </div>
-            </div>
+        <Card>
+            <SectionHeader
+                icon={Computer}
+                title={en.devicePage.daqsSectionTitle}
+                description={`${en.devicePage.daqsSectionDescription}.`}
+            />
             <CardContent className="space-y-8">
 
                 <div className="flex gap-2 w-full">
@@ -191,60 +191,62 @@ const DaqsMapping = observer((
                         {en.devicePage.nameLabel}
                     </FieldLabel>
                     <Separator orientation="vertical" />
-                    <Controller
-                        name={deviceFormFields.logo}
-                        control={form.control}
-                        render={({ field, fieldState }) => (
-                            <div className="flex flex-col gap-1">
-                                <Select
-                                    value={field.value || "cpu"}
-                                    onValueChange={field.onChange}
-                                >
-                                    <SelectTrigger
-                                        aria-invalid={fieldState.invalid}
+                    <div className="flex gap-2 flex-1">
+                        <Controller
+                            name={deviceFormFields.logo}
+                            control={form.control}
+                            render={({ field, fieldState }) => (
+                                <div className="flex flex-col gap-1">
+                                    <Select
+                                        value={field.value || "cpu"}
+                                        onValueChange={field.onChange}
                                     >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent align="start">
-                                        <SelectGroup>
-                                            {Object.entries(LogoMap).map(([key, IconComponent]) => (
-                                                <SelectItem key={key} value={key}>
-                                                    <div className="flex items-center gap-2">
-                                                        <IconComponent className="size-4 shrink-0" />
-                                                    </div>
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
+                                        <SelectTrigger
+                                            aria-invalid={fieldState.invalid}
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent align="start">
+                                            <SelectGroup>
+                                                {Object.entries(LogoMap).map(([key, IconComponent]) => (
+                                                    <SelectItem key={key} value={key}>
+                                                        <div className="flex items-center gap-2">
+                                                            <IconComponent className="size-4 shrink-0" />
+                                                        </div>
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
 
-                                {fieldState.error && (
-                                    <span className="text-wrap font-medium text-destructive">
-                                        {fieldState.error.message}
-                                    </span>
-                                )}
-                            </div>
-                        )}
-                    />
+                                    {fieldState.error && (
+                                        <span className="text-wrap text-xs text-destructive">
+                                            {fieldState.error.message}
+                                        </span>
+                                    )}
+                                </div>
+                            )}
+                        />
 
-                    <Controller
-                        name={deviceFormFields.name}
-                        control={form.control}
-                        render={({ field, fieldState }) => (
-                            <div className="flex flex-col gap-1 flex-1">
-                                <Input
-                                    {...field}
-                                    placeholder="DAQ6510"
-                                    aria-invalid={fieldState.invalid}
-                                />
-                                {fieldState.error && (
-                                    <span className="text-xs text-destructive">
-                                        {fieldState.error.message}
-                                     </span>
-                                )}
-                            </div>
-                        )}
-                    />
+                        <Controller
+                            name={deviceFormFields.name}
+                            control={form.control}
+                            render={({ field, fieldState }) => (
+                                <div className="flex flex-col gap-1 flex-1">
+                                    <Input
+                                        {...field}
+                                        placeholder="DAQ6510"
+                                        aria-invalid={fieldState.invalid}
+                                    />
+                                    {fieldState.error && (
+                                        <span className="text-xs text-destructive">
+                                            {fieldState.error.message}
+                                         </span>
+                                    )}
+                                </div>
+                            )}
+                        />
+                    </div>
                 </div>
 
                 <Controller
@@ -295,18 +297,12 @@ const UsbDeviceMapping = observer((
     const {form, disabled, resources} = props;
 
     return (
-        <Card className="shadow-none bg-transparent">
-            <CardHeader className="border-b">
-                <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-lg">
-                        <Usb className="size-4" />
-                    </div>
-                    <div>
-                        <CardTitle className="text-sm font-semibold">{en.devicePage.usbDeviceMappingTitle}</CardTitle>
-                        <CardDescription className="text text-sm">{en.devicePage.usbDeviceMappingDescription}.</CardDescription>
-                    </div>
-                </div>
-            </CardHeader>
+        <Card>
+            <SectionHeader
+                icon={Usb}
+                title={en.devicePage.usbDeviceMappingTitle}
+                description={`${en.devicePage.usbDeviceMappingDescription}.`}
+            />
             <CardContent className="space-y-8">
                 <Controller
                     name={deviceFormFields.port}
@@ -367,7 +363,7 @@ const SlotChannelRaw = observer((
                         </FieldLabel>
                         <Select value={field.value} onValueChange={field.onChange} disabled={disabled}>
                             <SelectTrigger aria-invalid={fieldState.invalid}>
-                                <SelectValue placeholder="Select"  />
+                                <SelectValue placeholder={en.devicePage.slotPlaceholder} />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="1">Slot 1</SelectItem>
@@ -376,7 +372,7 @@ const SlotChannelRaw = observer((
                         </Select>
 
                         {fieldState.error && (
-                            <span className="text-wrap font-medium text-destructive">
+                            <span className="text-wrap text-xs text-destructive">
                                         {fieldState.error.message}
                                     </span>
                         )}
@@ -389,12 +385,12 @@ const SlotChannelRaw = observer((
                 render={({ field, fieldState }) => (
                     <div>
                         <FieldLabel className="text-xs font-medium">
-                            Channel
+                            {en.devicePage.channel}
                         </FieldLabel>
                         <div className="flex flex-col gap-1 flex-1">
                             <Input
                                 {...field}
-                                placeholder="np. 1"
+                                placeholder={en.devicePage.channelPlaceholder}
                                 aria-invalid={fieldState.invalid}
                                 className="w-full"
                             />

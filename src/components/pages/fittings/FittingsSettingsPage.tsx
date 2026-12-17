@@ -1,15 +1,16 @@
 import { observer } from "mobx-react-lite";
-import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card.tsx";
-import {Box, Braces, Layers, type LucideIcon, NotebookPen, Ruler, Waves} from "lucide-react";
+import {Card, CardContent} from "@/components/ui/card.tsx";
+import {Braces, Layers, type LucideIcon, NotebookPen, Ruler, Waves} from "lucide-react";
+import {Separator} from "@/components/ui/separator.tsx";
 import {en} from "@/text/en.ts";
 import {deviceFormPrefix} from "@/containers/pages/constants.ts";
 import {Controller, type UseFormReturn} from "react-hook-form";
 import * as z from "zod";
 import {Input} from "@/components/ui/input.tsx";
 import {FieldLabel} from "@/components/ui/field.tsx";
-import {Separator} from "@/components/ui/separator.tsx";
 import {fittingsFormFields, fittingsFormSchema} from "@/features/fittings/fittings-form-schema.ts";
 import {cn} from "cn";
+import SectionHeader from "@/components/layout/page/SectionHeader.tsx";
 
 export type FittingsFormValues = z.infer<typeof fittingsFormSchema>;
 
@@ -22,19 +23,18 @@ const FittingsSettingsPage = observer((props: FittingsSettingsPageProps) => {
     const {form, onSubmit} = props;
 
     return (
-        <div className="min-h-screen p-6 flex flex-col pl-10 pr-10">
+        <div className="flex flex-col gap-4 pt-6">
 
-
-            <div className="w-full space-y-6 flex flex-col items-start pt-10">
+            <div className="w-full space-y-6 flex flex-col items-start">
                 <form id={deviceFormPrefix} onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-6">
                     <fieldset className="w-full space-y-6 group">
                         <div className="flex flex-col md:flex-row gap-6 w-full">
-                            <div className="w-full md:w-1/2">
+                            <div className="w-full md:w-5/12">
                                 <PTRForwardModels
                                     form={form}
                                 />
                             </div>
-                            <div className="w-full md:w-1/2">
+                            <div className="w-full md:w-7/12">
                                 <PTRConfiguration
                                     form={form}
                                 />
@@ -54,18 +54,12 @@ const PTRForwardModels = observer((props: {
     const {form} = props
 
     return (
-        <Card className="shadow-none bg-transparent">
-            <CardHeader className="border-b">
-                <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-lg">
-                        <NotebookPen className="size-4" />
-                    </div>
-                    <div>
-                        <CardTitle className="text-sm font-semibold">{en.fittingsSettingsPage.PTRForwardModelsLabel}</CardTitle>
-                        <CardDescription className="text text-sm">{en.fittingsSettingsPage.PTRForwardModelsDescription}.</CardDescription>
-                    </div>
-                </div>
-            </CardHeader>
+        <Card>
+            <SectionHeader
+                icon={NotebookPen}
+                title={en.fittingsSettingsPage.PTRForwardModelsLabel}
+                description={`${en.fittingsSettingsPage.PTRForwardModelsDescription}.`}
+            />
 
             <CardContent className="space-y-8">
                 <Controller
@@ -219,9 +213,9 @@ const PTRGroupSection = observer((props: {
     const Icon = group.icon
 
     return (
-        <section className="rounded-lg border bg-card/40 overflow-hidden">
-            <div className="flex items-center gap-2 border-b px-4 py-2.5">
-                <Icon className="size-3.5 text-muted-foreground" />
+        <section className="rounded-lg border bg-muted/30 overflow-hidden">
+            <div className="flex items-center gap-2 border-b bg-muted/40 px-4 py-2.5">
+                <Icon className="size-3.5 text-primary" />
                 <h4 className="text-xs font-semibold">{group.title}</h4>
             </div>
             <div className={cn("grid grid-cols-1 gap-x-4 gap-y-4 p-4", group.gridClassName)}>
@@ -239,18 +233,12 @@ const PTRConfiguration = observer((props: {
     const {form} = props
 
     return (
-        <Card className="shadow-none bg-transparent">
-            <CardHeader className="border-b">
-                <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-lg">
-                        <Braces className="size-4" />
-                    </div>
-                    <div>
-                        <CardTitle className="text-sm font-semibold">{en.fittingsSettingsPage.PTRConfigurationLabel}</CardTitle>
-                        <CardDescription className="text text-sm">{en.fittingsSettingsPage.PTRConfigurationDescription}.</CardDescription>
-                    </div>
-                </div>
-            </CardHeader>
+        <Card>
+            <SectionHeader
+                icon={Braces}
+                title={en.fittingsSettingsPage.PTRConfigurationLabel}
+                description={`${en.fittingsSettingsPage.PTRConfigurationDescription}.`}
+            />
             <CardContent className="space-y-4">
                 {groups.map((group) => (
                     <PTRGroupSection key={group.title} form={form} group={group} />

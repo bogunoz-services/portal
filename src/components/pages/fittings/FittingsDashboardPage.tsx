@@ -15,7 +15,7 @@ import {Loader2} from "lucide-react";
 import {SortableContext, verticalListSortingStrategy} from "@dnd-kit/sortable";
 import {useMemo} from "react";
 import type {UniqueIdentifier} from "@dnd-kit/core";
-import {Card, CardContent, CardHeader} from "@/components/ui/card.tsx";
+import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card.tsx";
 import {en} from "@/text/en.ts";
 import MultiLineChart, {type ChartSeries} from "@/components/layout/charts/MultiLineChart.tsx";
 
@@ -72,10 +72,9 @@ export const mockPhase: ChartSeries[] = [
 const FittingsDashboardPage = observer((props: FittingsDashboardPageProps) => {
 
     return (
-        <div>
-
+        <div className="flex flex-col gap-4 pt-6">
             <FittingsTable {...props} />
-            <div className="flex flex-col gap-8 p-10">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
 
                 <FittingsPtrChart
                     title={en.fittingsDashboardPage.charts.amplitudeChart}
@@ -107,11 +106,9 @@ const FittingsPtrChart = observer((props : {
     const { title , unit, series, xUnit, minimal, height } = props;
 
    return (
-       <Card className="bg-transparent">
+       <Card className="shadow-none">
            <CardHeader>
-                <span className="text-xs font-medium tracking-wide text-muted-foreground/80">
-                    {title}
-                </span>
+               <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground">{title}</CardTitle>
            </CardHeader>
            <CardContent>
                 <MultiLineChart
@@ -155,12 +152,10 @@ const FittingsTable = observer((props: FittingsTableProps) => {
     });
 
     return (
-        <div className="pt-6">
-            <DataTableFooter table={table} />
-            <div className="pt-6"/>
-            <div className="no-scrollbar w-full max-w-full overflow-x-auto rounded-lg border [&_[data-slot=table-container]]:no-scrollbar">
-                <Table className="w-full min-w-[1200px]">
-                    <TableHeader className="top-0 z-20 bg-muted">
+        <Card className="gap-0 py-0">
+            <div className="no-scrollbar w-full max-w-full overflow-x-auto [&_[data-slot=table-container]]:no-scrollbar">
+                <Table className="w-full min-w-[1200px] text-[0.8rem]">
+                    <TableHeader className="top-0 z-20 bg-muted/50 [&_th]:h-10 [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground">
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
                                 {headerGroup.headers.map((header) => {
@@ -200,15 +195,16 @@ const FittingsTable = observer((props: FittingsTableProps) => {
                             </SortableContext>
                         ) : (
                             <TableRow>
-                                <TableCell colSpan={columns.length} className="h-24 text-center">
-                                    No results.
+                                <TableCell colSpan={columns.length} className="h-32 text-center text-muted-foreground">
+                                    {en.fittingsDashboardPage.empty}
                                 </TableCell>
                             </TableRow>
                         )}
                     </TableBody>
                 </Table>
             </div>
-        </div>
+            <DataTableFooter table={table} />
+        </Card>
     )
 
 })
@@ -223,10 +219,10 @@ const DataTableRow = observer((props: {
         <TableRow
             data-state={selected ? "selected" : undefined}
             onClick={() => row.toggleSelected(true)}
-            className="cursor-pointer data-[state=selected]:bg-[color-mix(in_oklch,var(--chart-1)_10%,transparent)]!"
+            className="cursor-pointer hover:bg-muted/40 data-[state=selected]:bg-primary/10! data-[state=selected]:shadow-[inset_2px_0_0_var(--primary)]"
         >
             {row.getAllCells().map((cell) => (
-                <TableCell key={cell.id}>
+                <TableCell key={cell.id} className="py-2.5">
                     <FlexRender cell={cell}/>
                 </TableCell>
             ))}

@@ -31,6 +31,7 @@ import {Field, FieldGroup, FieldLabel} from "@/components/ui/field.tsx";
 import { format } from "date-fns"
 import {Calendar} from "@/components/ui/calendar.tsx";
 import DataTableFooter from "@/components/layout/data-table/DataTableFooter.tsx";
+import {Card} from "@/components/ui/card.tsx";
 
 export interface RangeValue {
     min?: number;
@@ -112,8 +113,8 @@ const DataTablePage = observer((props: DataTablePageProps) => {
 
 
     return (
-        <div className="pt-6">
-            <div>
+        <div className="flex flex-col gap-4 pt-6">
+            <Card className="gap-0 py-0">
                 <TableFilteringHeader
                     table={table}
                     columnFilters={columnFilters}
@@ -121,10 +122,8 @@ const DataTablePage = observer((props: DataTablePageProps) => {
                     getFilterValue={getFilterValue}
                     setFilterValue={setFilterValue}
                 />
-            </div>
-            <div className="overflow-hidden rounded-lg border">
-                <Table className="table-fixed w-full min-w-[750px]">
-                    <TableHeader className="sticky top-0 z-10 bg-muted">
+                <Table className="table-fixed w-full min-w-[750px] text-[0.8rem]">
+                    <TableHeader className="sticky top-0 z-10 bg-muted/50 [&_th]:h-10 [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground">
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
                                 {headerGroup.headers.map((header) => {
@@ -160,15 +159,15 @@ const DataTablePage = observer((props: DataTablePageProps) => {
                             </SortableContext>
                         ) : (
                             <TableRow>
-                                <TableCell colSpan={columns.length} className="h-24 text-center">
-                                    No results.
+                                <TableCell colSpan={columns.length} className="h-32 text-center text-muted-foreground">
+                                    {en.dataTablePage.empty}
                                 </TableCell>
                             </TableRow>
                         )}
                     </TableBody>
                 </Table>
-            </div>
-            <DataTableFooter table={table}/>
+                <DataTableFooter table={table}/>
+            </Card>
         </div>
     );
 });
@@ -184,9 +183,9 @@ const DataTableRow = observer((
     const {row} = props;
 
     return (
-        <TableRow>
+        <TableRow className="hover:bg-muted/40">
             {row.getVisibleCells().map((cell) => (
-                <TableCell key={cell.id}>
+                <TableCell key={cell.id} className="py-2.5">
                     <FlexRender cell={cell} />
                 </TableCell>
             ))}
@@ -207,7 +206,7 @@ const TableFilteringHeader = observer((
     const {table, columnFilters, onColumnFiltersChange, getFilterValue, setFilterValue} = props;
 
     return (
-        <div className="flex items-center gap-2 pb-4">
+        <div className="flex items-center gap-2 border-b px-4 py-3">
             <DataTableFilters
                 columnFilters={columnFilters}
                 onColumnFiltersChange={onColumnFiltersChange}
@@ -229,7 +228,7 @@ const ColumnFiltering = observer((
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="lg">
                     <Columns2 />
                     <span>{en.dataTablePage.filtering.columnFiltering}</span>
                 </Button>
@@ -305,7 +304,7 @@ const DataTableFilters = observer((
             }}
         >
             <PopoverTrigger asChild>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="lg">
                     <Filter />
                     <span>{en.dataTablePage.filtering.dataFiltering}</span>
                     {activeCount > 0 && (
@@ -376,7 +375,7 @@ const DataTableFilters = observer((
                 />
 
                 <div className="flex items-center gap-2 pt-2">
-                    <Button variant="outline"onClick={handleReset}>
+                    <Button variant="outline" onClick={handleReset}>
                         <X className="h-4 w-4" />
                         {en.dataTablePage.filtering.reset}
                     </Button>

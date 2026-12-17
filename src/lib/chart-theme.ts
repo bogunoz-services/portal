@@ -7,10 +7,14 @@ function toRgb(color: string): string {
     return `rgba(${r}, ${g}, ${b}, ${a / 255})`;
 }
 
-function getCSSVariable(name: string): string {
-    const value = getComputedStyle(document.documentElement)
+function getRawCSSVariable(name: string): string {
+    return getComputedStyle(document.documentElement)
         .getPropertyValue(name)
         .trim();
+}
+
+function getCSSVariable(name: string): string {
+    const value = getRawCSSVariable(name);
     return value ? toRgb(value) : value;
 }
 
@@ -19,6 +23,9 @@ export function getChartTheme() {
         textColor: getCSSVariable("--muted-foreground"),
         axisLineColor: getCSSVariable("--border"),
         gridColor: getCSSVariable("--border"),
+        tooltipBackground: getCSSVariable("--popover"),
+        tooltipBorder: getCSSVariable("--border"),
+        tooltipText: getCSSVariable("--popover-foreground"),
         seriesColors: [
             getCSSVariable("--chart-1"),
             getCSSVariable("--chart-2"),
@@ -26,6 +33,6 @@ export function getChartTheme() {
             getCSSVariable("--chart-4"),
             getCSSVariable("--chart-5"),
         ],
-        fontFamily: getCSSVariable("--font-sans"),
+        fontFamily: getRawCSSVariable("--font-sans"),
     };
 }

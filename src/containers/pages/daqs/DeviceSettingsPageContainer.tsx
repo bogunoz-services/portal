@@ -6,8 +6,9 @@ import {toast} from "sonner";
 import {useCallback, useEffect} from "react";
 import { deviceFormSchema } from "@/features/daqqs/device-form.schema.ts";
 import DeviceSettingsPage from "@/components/pages/daqs/DeviceSettingsPage.tsx";
-import {useNavigate, useParams} from "react-router-dom";
-import {roots} from "@/roots/root.tsx";
+import {useParams} from "react-router-dom";
+import type {DeviceVariant} from "@/roots/routes.ts";
+import {useNavigationHandler} from "@/roots/navigation-handler.ts";
 import type {Device} from "@/models/device/device.ts";
 import {en} from "@/text/en.ts";
 import type {ExperimentStoreInterface} from "@/stores/experiment-store.ts";
@@ -23,9 +24,9 @@ const DeviceSettingsPageContainer = observer((props: DeviceSettingsPageContainer
 
     const { experimentStore } = props;
 
-    const navigate = useNavigate();
+    const navigation = useNavigationHandler();
 
-    const validVariant = (["inspect", "edit", "add"].includes(variant!) ? variant : "inspect") as "inspect" | "edit" | "add";
+    const validVariant = (["inspect", "edit", "add"].includes(variant!) ? variant : "inspect") as DeviceVariant;
 
     const form = useForm<z.infer<typeof deviceFormSchema>>({
         resolver: zodResolver(deviceFormSchema),
@@ -111,22 +112,19 @@ const DeviceSettingsPageContainer = observer((props: DeviceSettingsPageContainer
         if (deviceId) {
             experimentStore.deleteDevice(deviceId);
             toast.info(en.toast.deviceDelete);
-            navigate(`/${roots.device}/add`);
+            navigation.toDevice("add");
         }
-    }, [experimentStore, deviceId, navigate]);
+    }, [experimentStore, deviceId, navigation]);
 
-    const handleEditability = useCallback((variant?: "inspect" | "edit" | "add"): boolean => {
+    const handleEditability = useCallback((variant?: DeviceVariant): boolean => {
         return variant == "inspect";
 
     }, [])
 
-    const handleNavigateToDevice = useCallback((variant: "inspect" | "edit" | "add") => {
-        if (variant === "add") {
-            navigate(`/${roots.device}/${variant}`);
-        } else {
-            navigate(`/${roots.device}/${variant}/${deviceName}/${deviceId}`);
-        }
-    }, [navigate, deviceName, deviceId]);
+    const handleNavigateToDevice = useCallback(
+        (variant: DeviceVariant) => navigation.toDevice(variant, deviceName, deviceId),
+        [navigation, deviceName, deviceId]
+    );
 
 
     const getUsbResources = useCallback(async () => await experimentStore.getUsbResources(),[experimentStore])

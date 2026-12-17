@@ -13,14 +13,14 @@ const DataTableFooter = observer((props: DataTableFooterProps) => {
     const {table} = props;
 
     return (
-        <div className="flex items-center justify-between px-4 pt-6">
-            <div className="hidden flex-1 text-sm font-light text-muted-foreground lg:flex">
+        <div className="flex items-center justify-between border-t px-4 py-3">
+            <div className="hidden flex-1 text-xs text-muted-foreground lg:flex">
                 {table.getFilteredSelectedRowModel().rows.length} {en.dataTablePage.footer.pageOf}{" "}
                 {table.getFilteredRowModel().rows.length} {en.dataTablePage.footer.rowSelected}.
             </div>
             <div className="flex w-full items-center gap-8 lg:w-fit">
                 <div className="hidden items-center gap-2 lg:flex">
-                    <Label htmlFor="rows-per-page" className="text-sm font-light">
+                    <Label htmlFor="rows-per-page" className="text-xs font-normal text-muted-foreground">
                         {en.dataTablePage.footer.rowsPerPage}
                     </Label>
                     <Select
@@ -41,7 +41,7 @@ const DataTableFooter = observer((props: DataTableFooterProps) => {
                         </SelectContent>
                     </Select>
                 </div>
-                <div className="flex w-fit items-center justify-center text-sm font-medium">
+                <div className="flex w-fit items-center justify-center text-xs font-medium tabular-nums">
                     Page {table.state.pagination.pageIndex + 1} of{" "}
                     {table.getPageCount()}
                 </div>

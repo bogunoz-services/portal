@@ -9,14 +9,8 @@ import FittingsDashboardPageContainer from "@/containers/pages/fittings/Fittings
 import LoginDialog from "@/components/layout/sidebar/LoginDialog.tsx";
 import {authStore} from "@/stores/auth-store.ts";
 import {experimentStore} from "@/stores/experiment-store.ts";
+import {roots} from "@/roots/routes.ts";
 
-export const roots = {
-    dashboard: "dashboard",
-    device: "device",
-    dataTable: "data",
-    fittingsSettings: "fittings-settings",
-    fittingsDashboard: "fittings-dashboard",
-}
 
 export const router = createBrowserRouter([
     {

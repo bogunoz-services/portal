@@ -25,6 +25,7 @@ import {
 import { Button } from "@/components/ui/button";
 import {LogoMap} from "@/models/device/logo-map.ts";
 import {useEffect} from "react";
+import type {DeviceVariant} from "@/roots/routes.ts";
 
 
 
@@ -33,7 +34,7 @@ interface DeviceSwitcherProps {
     getDevices: () => Promise<Device[]>;
     deleteDevice: (hash: string) => Promise<void>;
     getDeviceConnectionStatus: () => boolean | null;
-    handleNavigateToDevice: (variant: "inspect" | "edit" | "add", deviceName?: string, hash?: string) => void
+    handleNavigateToDevice: (variant: DeviceVariant, deviceName?: string, hash?: string) => void
 }
 
 const DeviceSwitcher = observer((props: DeviceSwitcherProps) => {
@@ -165,7 +166,7 @@ const MenuContent = observer((
         devices: Device[],
         setSelectedDevice: (device: Device) => void
         deleteDevice: (hash: string) => void;
-        handleNavigateToDevice: (variant: "inspect" | "edit" | "add", deviceName?: string, hash?: string) => void
+        handleNavigateToDevice: (variant: DeviceVariant, deviceName?: string, hash?: string) => void
     }
 ) => {
 
@@ -237,7 +238,7 @@ const ItemContextMenu = observer((
         device: Device,
         setSelectedDevice: (device: Device) => void
         deleteDevice: (hash: string) => void;
-        handleNavigateToDevice: (variant: "inspect" | "edit" | "add", deviceName?: string, hash?: string) => void
+        handleNavigateToDevice: (variant: DeviceVariant, deviceName?: string, hash?: string) => void
     }
 ) => {
     const {device, setSelectedDevice, deleteDevice, handleNavigateToDevice} = props;

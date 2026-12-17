@@ -2,6 +2,7 @@ import {observer} from "mobx-react-lite";
 import {useEffect, useMemo, useRef} from "react";
 import EChartsReact, {type EChartsInstance} from "echarts-for-react";
 import {getChartTheme} from "@/lib/chart-theme.ts";
+import {useThemeVersion} from "@/hooks/use-theme-version.ts";
 
 const DEFAULT_WINDOW_SIZE = 60;
 const UPDATE_MS = 1000;   // tyle co POLL_INTERVAL_MS_MEASUREMENT
@@ -36,6 +37,7 @@ const getXRange = (last: number, windowSize: number, userMin?: number, userMax?:
 
 const MultiLineChart = observer((props: MultiLineChartProps) => {
     const chartRef = useRef<EChartsInstance | null>(null);
+    const themeVersion = useThemeVersion();
     const theme = getChartTheme();
 
     const windowSize = Math.max(finite(props.windowSize) ?? DEFAULT_WINDOW_SIZE, 2);
@@ -76,10 +78,16 @@ const MultiLineChart = observer((props: MultiLineChartProps) => {
     });
 
     const staticOption = useMemo(() => ({
-
-        legend: {top: 28, type: "scroll", textStyle: {color: theme.textColor}},
-        tooltip: {trigger: "axis"},
-        grid: {top: 72, right: 16, bottom: 24, left: 48},
+        legend: {top: 0, type: "scroll", icon: "roundRect", itemWidth: 10, itemHeight: 3, textStyle: {color: theme.textColor}},
+        tooltip: {
+            trigger: "axis",
+            backgroundColor: theme.tooltipBackground,
+            borderColor: theme.tooltipBorder,
+            textStyle: {color: theme.tooltipText, fontFamily: theme.fontFamily, fontSize: 12},
+            valueFormatter: (v: number) => `${Number(v).toFixed(2)} ${props.unit}`,
+        },
+        textStyle: {fontFamily: theme.fontFamily},
+        grid: {top: 44, right: 16, bottom: 24, left: 48},
         animationDurationUpdate: UPDATE_MS,
         animationEasingUpdate: "linear",
         xAxis: {
@@ -88,19 +96,20 @@ const MultiLineChart = observer((props: MultiLineChartProps) => {
             max: windowSize,
             splitLine: {show: false},
             axisLine: {lineStyle: {color: theme.axisLineColor}},
+            axisTick: {show: false},
             axisLabel: {color: theme.textColor, showMinLabel: false, showMaxLabel: false},
         },
         yAxis: {
             type: "value",
             scale: true,
             name: props.unit,
-            nameTextStyle: {color: theme.textColor},
+            nameTextStyle: {color: theme.textColor, align: "right"},
             axisLabel: {color: theme.textColor},
             splitLine: {lineStyle: {color: theme.gridColor, type: "dashed"}},
         },
         series: [],
         backgroundColor: "transparent",
-    }), []);
+    }), [themeVersion]);
 
     return (
         <EChartsReact

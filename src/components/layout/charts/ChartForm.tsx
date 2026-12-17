@@ -5,6 +5,7 @@ import * as z from "zod";
 import {chartFormPrefix} from "@/containers/pages/constants.ts";
 import {Input} from "@/components/ui/input.tsx";
 import {Button} from "@/components/ui/button.tsx";
+import {RotateCcw} from "lucide-react";
 import {en} from "@/text/en.ts";
 
 const inputs = [
@@ -23,11 +24,16 @@ interface ChartFormProps {
 const ChartForm = observer((props: ChartFormProps) => {
     const {form, onSubmit} = props;
 
+    const handleReset = async () => {
+        form.reset();
+        await form.handleSubmit(onSubmit)();
+    };
+
     return (
         <form
             id={chartFormPrefix}
             onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-wrap items-start gap-2 pt-10 pb-5"
+            className="flex flex-wrap items-start gap-2 border-b pb-4"
         >
             {inputs.map(({name, label}) => (
                 <Controller
@@ -35,7 +41,7 @@ const ChartForm = observer((props: ChartFormProps) => {
                     name={name}
                     control={form.control}
                     render={({field, fieldState}) => (
-                        <div className="relative w-20">
+                        <div className="relative w-24">
                             <Input
                                 {...field}
                                 inputMode="decimal"
@@ -52,11 +58,24 @@ const ChartForm = observer((props: ChartFormProps) => {
                     )}
                 />
             ))}
-            <Button type="submit" disabled={form.formState.isSubmitting}>
-                {en.dashboardPage.buttons.apply}
-            </Button>
+            <div className="ml-auto flex items-center gap-2">
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="lg"
+                    onClick={handleReset}
+                    disabled={!form.formState.isDirty}
+                >
+                    <RotateCcw />
+                    {en.dashboardPage.buttons.reset}
+                </Button>
+                <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+                    {en.dashboardPage.buttons.apply}
+                </Button>
+            </div>
         </form>
     );
 });
+
 
 export default ChartForm;
