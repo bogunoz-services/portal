@@ -1,4 +1,38 @@
 export const en = {
+    app: {
+        name: "DAQQS",
+        tagline: "Measurement platform",
+    },
+    pages: {
+        dashboard: {
+            title: "Live Dashboard",
+            description: "Real-time readings from the selected acquisition device.",
+        },
+        dataTable: {
+            title: "Experiment Data",
+            description: "Browse, filter and review recorded measurements.",
+        },
+        device: {
+            addTitle: "New Device",
+            inspectTitle: "Device Details",
+            editTitle: "Edit Device",
+            description: "Configure addressing and channel mapping of the acquisition hardware.",
+        },
+        fittingsSettings: {
+            title: "Fittings Experiment Settings",
+            description: "Upload measurement data and set fixed parameters of the PTR model.",
+        },
+        fittingsDashboard: {
+            title: "Fittings Dashboard",
+            description: "Select a fitting run to compare experiment data with the model.",
+        },
+    },
+    header: {
+        start: "Start",
+        stop: "Stop",
+        themeLight: "Light theme",
+        themeDark: "Dark theme",
+    },
     crumbs: {
         root: "DAQQS",
         dashboardPage: "Data Fetching",
@@ -49,7 +83,18 @@ export const en = {
         },
         buttons: {
             apply: "Apply",
-        }
+            reset: "Reset",
+        },
+        chartForm: {
+            title: "Chart range",
+            windowSize: "Window",
+            xMin: "X min",
+            xMax: "X max",
+            yMin: "Y min",
+            yMax: "Y max",
+            auto: "auto",
+        },
+        latest: "Latest reading",
     },
     devicePage: {
         title: "Device Settings",
@@ -64,6 +109,9 @@ export const en = {
         portLabel: "Port",
         voltage: "Voltage",
         slot: "Slot",
+        channel: "Channel",
+        slotPlaceholder: "Select",
+        channelPlaceholder: "e.g. 1",
         buttons: {
             edit: "Edit",
             save: "Save",
@@ -91,6 +139,7 @@ export const en = {
             reset: "Reset",
             devicePlaceholder: "DAQ6510",
         },
+        empty: "No results.",
         footer: {
             rowsPerPage: "Rows per page",
             pageOf: "of",
@@ -171,6 +220,7 @@ export const en = {
             amplitudeChart: "PTR Amplitude: Experiment vs. Fit",
             phaseChart: "PTR Phase Shift vs. Modulation Frequency",
         },
+        empty: "No results.",
     },
     loginDialog: {
         continue: {

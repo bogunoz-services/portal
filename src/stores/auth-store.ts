@@ -1,15 +1,19 @@
 import {auth, type ProviderName, providers} from "@/lib/firebase";
-import {onAuthStateChanged, signInWithPopup, signOut} from "firebase/auth";
+import {createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut} from "firebase/auth";
 import {AppUser} from "@/features/auth/app-user.ts";
-import { makeAutoObservable } from "mobx";
+import {action, makeAutoObservable, makeObservable, observable} from "mobx";
 
 export interface AuthStateInterface {
-    login: (name: ProviderName) => Promise<void>
+    loginWithProvider: (name: ProviderName) => Promise<void>
+
+    signInWithPassword: (login: string, password: string) => Promise<void>
+    loginWithEmailAndPassword: (email: string, password: string) => Promise<void>
 }
 
 class AuthStore implements AuthStateInterface {
     user: AppUser | null = null;
     isReady = false;
+
 
     constructor() {
         makeAutoObservable(this);
@@ -19,8 +23,34 @@ class AuthStore implements AuthStateInterface {
         });
     }
 
-    async login(provider: ProviderName) {
-        await signInWithPopup(auth, providers[provider]);
+    _setUser = (user: AppUser | null) => this.user = user;
+
+
+
+    loginWithProvider = async (provider: ProviderName) => {
+        const credentials =  await signInWithPopup(auth, providers[provider]);
+        this._setUser(AppUser.fromFirebase(credentials.user))
+    }
+
+
+    signInWithPassword = async (login, password) => {
+        try {
+            const userCredential = await createUserWithEmailAndPassword(auth, login, password);
+            this._setUser(AppUser.fromFirebase(userCredential.user))
+        } catch (error) {
+            // TODO toast
+            console.error(error);
+        }
+
+    }
+
+    loginWithEmailAndPassword = async (email: string, password: string) => {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        this._setUser(AppUser.fromFirebase(userCredential.user))
+    }
+
+    onAuthStateChanged(auth: AuthStateInterface, user: AppUser) {
+        // TODO logika co się stanie jeśli zostanie urzytkownik wylogowny
     }
 
     logout() {
