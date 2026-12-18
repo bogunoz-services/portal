@@ -9,6 +9,7 @@ import FittingsDashboardPageContainer from "@/containers/pages/fittings/Fittings
 import LoginDialog from "@/components/layout/sidebar/LoginDialog.tsx";
 import {authStore} from "@/stores/auth-store.ts";
 import {experimentStore} from "@/stores/experiment-store.ts";
+import {fittingsStore} from "@/stores/fittings-store.ts";
 import {roots} from "@/roots/routes.ts";
 
 
@@ -45,12 +46,12 @@ export const router = createBrowserRouter([
             },
             {
                 path: `${roots.fittingsSettings}`,
-                element: <FittingsSettingsPageContainer/>,
+                element: <FittingsSettingsPageContainer fittingsStore={fittingsStore} />,
                 handle: {crumb: () => en.crumbs.fittingsSettings},
             },
             {
                 path: `${roots.fittingsDashboard}`,
-                element: <FittingsDashboardPageContainer/>,
+                element: <FittingsDashboardPageContainer fittingsStore={fittingsStore} />,
                 handle: {crumb: () => en.crumbs.fittingsDashboard},
             }
         ],

@@ -2,36 +2,123 @@ import {observer} from "mobx-react-lite";
 import {useForm} from "react-hook-form";
 import * as z from "zod";
 import {zodResolver} from "@hookform/resolvers/zod";
-import {fittingsFormSchema} from "@/features/fittings/fittings-form-schema.ts";
+import {useCallback, useEffect} from "react";
+import {
+    fittingsFormFields,
+    type FittingsFormInput,
+    fittingsFormSchema
+} from "@/features/fittings/fittings-form-schema.ts";
 import FittingsSettingsPage from "@/components/pages/fittings/FittingsSettingsPage.tsx";
 import {en} from "@/text/en.ts";
+import type {FittingsStoreInterface} from "@/stores/fittings-store.ts";
+import type {FittingConfiguration} from "@/models/fitting/fitting-configuration.ts";
+import {useNavigationHandler} from "@/roots/navigation-handler.ts";
 
-const FittingsSettingsPageContainer = observer(() => {
 
-    const form = useForm<z.infer<typeof fittingsFormSchema>>({
+export interface FittingsSettingsPageContainerProps {
+    fittingsStore: FittingsStoreInterface
+}
+
+const placeholders = en.fittingsSettingsPage.placeholders;
+
+// Wartości startowe jak w ostatniej analizie (X31A: transduktor 50 nm, szkło, pasmo do 600 kHz)
+const defaultValues: FittingsFormInput = {
+    dataFile: undefined as unknown as File,
+    sampleName: "",
+    numberOfStarts: placeholders.numberOfStarts,
+    alreadyNormalized: placeholders.alreadyNormalized,
+    frequencyUnit: placeholders.frequencyUnit as FittingsFormInput["frequencyUnit"],
+    maxFrequency: placeholders.maxFrequency,
+    outlierThreshold: placeholders.outlierThreshold,
+    l2: placeholders.l2,
+    k1: placeholders.k1,
+    l1: placeholders.l1,
+    alfa1: placeholders.alfa1,
+    k3: placeholders.k3,
+    alfa3: placeholders.alfa3,
+    r21: placeholders.r21,
+    dPump: placeholders.dPump,
+    anisotropy: placeholders.anisotropy,
+    q: placeholders.q,
+    c2: placeholders.c2,
+    weight: placeholders.weight,
+}
+
+// "nor_31A_25C_3008.dat" -> "nor_31A_25C_3008"
+const sampleNameFromFile = (file: File) => file.name.replace(/\.[^.]+$/, "");
+
+const FittingsSettingsPageContainer = observer((props: FittingsSettingsPageContainerProps) => {
+    const {fittingsStore} = props;
+
+    const navigation = useNavigationHandler();
+
+    const form = useForm<FittingsFormInput, unknown, z.infer<typeof fittingsFormSchema>>({
         resolver: zodResolver(fittingsFormSchema),
         defaultValues: {
-            sampleName: en.fittingsSettingsPage.placeholders.sampleName,
-            numberOfStarts: en.fittingsSettingsPage.placeholders.numberOfStarts,
-            useBayesianOptimization: en.fittingsSettingsPage.placeholders.useBayesianOptimization,
-            l2: en.fittingsSettingsPage.placeholders.l2,
-            k1: en.fittingsSettingsPage.placeholders.k1,
-            l1: en.fittingsSettingsPage.placeholders.l1,
-            alfa1: en.fittingsSettingsPage.placeholders.alfa1,
-            k3: en.fittingsSettingsPage.placeholders.k3,
-            alfa3: en.fittingsSettingsPage.placeholders.alfa3,
-            r21: en.fittingsSettingsPage.placeholders.r21,
-            dPump: en.fittingsSettingsPage.placeholders.dPump,
-            anisotropy: en.fittingsSettingsPage.placeholders.anisotropy,
-            q: en.fittingsSettingsPage.placeholders.q,
-            c2: en.fittingsSettingsPage.placeholders.c2,
+            ...defaultValues,
+            ...fittingsStore.getFormDraft(),
         }
     });
+
+    // Plik zostaje w polu formularza tylko na tej stronie (input type="file" nie da się wypełnić z kodu)
+    useEffect(() => {
+        return () => {
+            const {dataFile, ...draft} = form.getValues();
+            fittingsStore.saveFormDraft(draft);
+        };
+    }, [fittingsStore, form]);
+
+    const onSubmit = useCallback(async (data: z.infer<typeof fittingsFormSchema>) => {
+        const configuration: FittingConfiguration = {
+            sample_name: data.sampleName,
+            n_start: data.numberOfStarts,
+
+            l1: data.l1,
+            k1: data.k1,
+            alfa1: data.alfa1,
+
+            l2: data.l2,
+            rhoc2: data.c2,
+
+            k3: data.k3,
+            alfa3: data.alfa3,
+
+            r21: data.r21,
+            d_pump: data.dPump,
+            Q: data.q,
+            anisotropy: data.anisotropy,
+            weight: data.weight,
+
+            already_normalized: data.alreadyNormalized,
+            frequency_unit: data.frequencyUnit,
+            max_frequency: data.maxFrequency,
+            outlier_threshold: data.outlierThreshold,
+        };
+
+        await fittingsStore.runFitting(configuration, data.dataFile, navigation.toFittingsDashboard);
+    }, [fittingsStore, navigation]);
+
+    // Przywraca parametry modelu, ale zostawia wybrany plik i nazwę próbki
+    const onReset = useCallback(() => {
+        const {dataFile, sampleName} = form.getValues();
+        form.reset({...defaultValues, dataFile, sampleName});
+    }, [form]);
+
+    // Nazwa próbki z nazwy pliku, dopóki użytkownik nie wpisał własnej
+    const onDataFileChange = useCallback((file: File | undefined) => {
+        const sampleNameTouched = form.getFieldState(fittingsFormFields.sampleName as "sampleName").isDirty;
+        if (file && (!sampleNameTouched || !form.getValues("sampleName"))) {
+            form.setValue("sampleName", sampleNameFromFile(file), {shouldValidate: true});
+        }
+    }, [form]);
 
     return (
         <FittingsSettingsPage
             form={form}
-            onSubmit={async () => {}}
+            onSubmit={onSubmit}
+            onReset={onReset}
+            onDataFileChange={onDataFileChange}
+            isRunning={fittingsStore.isFittingRunning()}
         />
     )
 })

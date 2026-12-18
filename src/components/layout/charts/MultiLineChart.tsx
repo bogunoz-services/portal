@@ -19,7 +19,14 @@ interface MultiLineChartProps {
     xScale?: "value" | "log";   // <-- nowe
     minimal?: boolean;
     height?: number;
+    fitToData?: boolean;   // zakres osi od min do max danych zamiast zaokrąglenia do "ładnych" wartości
 }
+
+// Margines osi y jako ułamek rozpiętości danych, żeby skrajne punkty nie leżały na krawędzi
+const Y_PADDING = 0.05;
+
+// Etykiety osi przy zakresie z danych bywają długie (np. 0.03832968), więc 3 cyfry znaczące
+const formatAxisValue = (value: number) => Number(value.toPrecision(3)).toString();
 
 const MultiLineChart = observer((props: MultiLineChartProps) => {
     const themeVersion = useThemeVersion();
@@ -55,8 +62,14 @@ const MultiLineChart = observer((props: MultiLineChartProps) => {
                 nameTextStyle: { color: theme.textColor },
                 axisLine: { lineStyle: { color: theme.axisLineColor } },
                 axisTick: { show: false },
-                axisLabel: { color: theme.textColor },
+                axisLabel: props.fitToData
+                    ? { color: theme.textColor, formatter: formatAxisValue }
+                    : { color: theme.textColor },
                 splitLine: { show: false },
+                ...(props.fitToData ? {
+                    min: (extent: { min: number }) => extent.min,
+                    max: (extent: { max: number }) => extent.max,
+                } : {}),
             },
             yAxis: {
                 type: "value",
@@ -64,7 +77,13 @@ const MultiLineChart = observer((props: MultiLineChartProps) => {
                 scale: true,
                 name: props.unit,
                 nameTextStyle: { color: theme.textColor },
-                axisLabel: { color: theme.textColor },
+                axisLabel: props.fitToData
+                    ? { color: theme.textColor, formatter: formatAxisValue }
+                    : { color: theme.textColor },
+                ...(props.fitToData ? {
+                    min: (extent: { min: number; max: number }) => extent.min - (extent.max - extent.min) * Y_PADDING,
+                    max: (extent: { min: number; max: number }) => extent.max + (extent.max - extent.min) * Y_PADDING,
+                } : {}),
                 splitLine: {
                     lineStyle: {
                         color: theme.gridColor,
@@ -87,7 +106,7 @@ const MultiLineChart = observer((props: MultiLineChartProps) => {
             })),
             backgroundColor: "transparent",
         };
-    }, [props.series, props.unit, props.xUnit, props.minimal, themeVersion, props.xScale]);
+    }, [props.series, props.unit, props.xUnit, props.minimal, themeVersion, props.xScale, props.fitToData]);
 
     return (
         <EChartsReact

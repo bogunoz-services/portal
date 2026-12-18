@@ -10,6 +10,26 @@ export interface RequestOptions extends RequestInit {
     responseType?: BaseResponseType;
 }
 
+// Błąd HTTP z kodem i polem "detail" z odpowiedzi FastAPI (np. opis złego formatu pliku)
+export class ApiError extends Error {
+    constructor(
+        readonly status: number,
+        readonly statusText: string,
+        readonly detail: string | null,
+    ) {
+        super(`API error: ${status} ${statusText}`);
+    }
+}
+
+const readErrorDetail = async (response: Response): Promise<string | null> => {
+    try {
+        const body = await response.json();
+        return typeof body?.detail === "string" ? body.detail : null;
+    } catch {
+        return null;
+    }
+};
+
 export const createServiceClient = (baseUrl: string) => {
     return async function sendRequest<T>(
         endpoint: string,
@@ -54,9 +74,7 @@ export const createServiceClient = (baseUrl: string) => {
             const response = await fetch(requestUrl.href, config);
 
             if (!response.ok) {
-                throw new Error(
-                    `API error: ${response.status} ${response.statusText}`
-                );
+                throw new ApiError(response.status, response.statusText, await readErrorDetail(response));
             }
 
             switch (responseType) {

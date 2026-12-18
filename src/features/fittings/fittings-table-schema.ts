@@ -18,12 +18,25 @@ export const fittingsTableFeatures = tableFeatures({
 
 export const fittingsTableColumns = {
     time: "time",
+    sampleName: "sampleName",
     user: "user",
     anisotropyRatio: "anisotropyRatio",
     k2: "k2",
     r32: "r32",
     k3: "k3",
     kParallel: "kParallel",
+    r2Amp: "r2Amp",
+    r2Phase: "r2Phase",
+    resNorm: "resNorm",
+}
+
+// Id filtrów rozumiane przez ptr-platform-service (POST /api/v1/fittings/list-fittings)
+export const fittingsFilters = {
+    time: "time",
+    sample: "sample",
+    user: "user",
+    k2: "k2",
+    r32: "r32",
     r2Amp: "r2Amp",
     r2Phase: "r2Phase",
     resNorm: "resNorm",
@@ -38,6 +51,7 @@ export const fittingsUserSchema = z.object({
 export const fittingsTableSchema = z.object({
     hash: z.string(),
     time: z.string(),
+    sampleName: z.string(),
     user: fittingsUserSchema,
     anisotropyRatio: z.number(),
     k2: z.number(),

@@ -18,6 +18,7 @@ import {notify} from "@/lib/notify.ts";
 import { Button } from "@/components/ui/button.tsx";
 import {ArrowDown, ArrowUp, ArrowUpDown} from "lucide-react";
 import type {ExperimentStoreInterface} from "@/stores/experiment-store.ts";
+import type {FilterOption} from "@/models/filter/filter-value.ts";
 
 
 export interface DataTablePageProps {
@@ -39,6 +40,21 @@ const DataTablePageContainer = observer((props: DataTablePageProps) => {
     const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
     const [sorting, setSorting] = useState<SortingState>([]);
     const [reloadKey, setReloadKey] = useState(0);
+    const [deviceOptions, setDeviceOptions] = useState<FilterOption[]>([]);
+
+    // Urządzenia do listy w filtrze; filtr "device" po stronie serwisu dopasowuje nazwę
+    useEffect(() => {
+        const load = async () => {
+            try {
+                const devices = await experimentStore.getAllDevices();
+                setDeviceOptions(devices.map((device) => ({value: device.name, label: device.name})));
+            } catch {
+                setDeviceOptions([]);
+            }
+        };
+
+        load();
+    }, [experimentStore]);
 
 
     useEffect(() => {
@@ -203,6 +219,8 @@ const DataTablePageContainer = observer((props: DataTablePageProps) => {
             setFilterValue={setFilterValue}
 
             isLoading={isLoading}
+
+            deviceOptions={deviceOptions}
         />
     );
 });
