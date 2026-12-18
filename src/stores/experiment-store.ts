@@ -1,3 +1,4 @@
+import {auth} from "@/lib/firebase.ts";
 import type {ExperimentMeasurements} from "@/models/experiment/experiment-measurement.ts";
 import type {Device} from "@/models/device/device.ts";
 import type {ExperimentConfiguration} from "@/models/experiment/experiment-configuration.ts";
@@ -205,7 +206,9 @@ class ExperimentStore implements ExperimentStoreInterface {
             }
 
            try {
-               const status = await experimentService.getDeviceStatus()
+               // daqs-service wymaga tokenu; bez zalogowanego użytkownika nie odpytujemy (same 401)
+               await auth.authStateReady();
+               const status = auth.currentUser ? await experimentService.getDeviceStatus() : false;
                if (!stopped) {
                    this._updateDeviceStatus(status);
                }

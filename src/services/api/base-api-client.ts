@@ -1,3 +1,4 @@
+import {auth} from "@/lib/firebase.ts";
 
 export enum BaseResponseType {
     Json = "json",
@@ -28,6 +29,15 @@ const readErrorDetail = async (response: Response): Promise<string | null> => {
     } catch {
         return null;
     }
+};
+
+// Token Firebase zalogowanego użytkownika. getIdToken() sam odświeża token po wygaśnięciu (1 h).
+// authStateReady(): po odświeżeniu strony Firebase odtwarza sesję asynchronicznie; bez czekania
+// pierwsze żądania wychodzą, zanim currentUser jest ustawiony, czyli bez tokenu (401)
+const getAuthHeader = async (): Promise<Record<string, string>> => {
+    await auth.authStateReady();
+    const token = await auth.currentUser?.getIdToken();
+    return token ? {Authorization: `Bearer ${token}`} : {};
 };
 
 export const createServiceClient = (baseUrl: string) => {
@@ -61,6 +71,7 @@ export const createServiceClient = (baseUrl: string) => {
             ...requestOptions,
             headers: {
                 ...(!isFormData ? { "Content-Type": "application/json" } : {}),
+                ...(await getAuthHeader()),
                 ...(requestOptions.headers || {}),
             },
         };

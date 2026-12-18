@@ -33,11 +33,15 @@ const SidebarContainer = observer((props: SidebarContainerProps) => {
 
     useEffect(() => experimentStore.startPoolingDeviceStatus(), [experimentStore]);
 
+    // uid w zależnościach: nowa referencja po zalogowaniu/wylogowaniu, więc DeviceSwitcher
+    // pobiera listę ponownie. Bez zalogowanego użytkownika API i tak odpowie 401
+    const userUid = authStore.getUser()?.uid;
     const getDevices = React.useCallback(async (): Promise<Device[]>  => {
-        const stored =  await experimentStore.getAllDevices()
-
-        return stored;
-    }, [experimentStore]);
+        if (!userUid) {
+            return [];
+        }
+        return await experimentStore.getAllDevices();
+    }, [experimentStore, userUid]);
 
     const setSelectedDevice = useCallback((device: Device) => {
         experimentStore.setDevice(device);
