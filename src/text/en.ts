@@ -108,17 +108,82 @@ export const en = {
             rowSelected: "row(s) selected",
         }
     },
-    toast: {
-        deviceAdd: "Device added successfully",
-        deviceUpdate: "Device updated",
-        deviceDelete: "Device deleted",
-        deviceDeleteFailed: "Device can not be deleted.",
-        loadingError: "Failed to load data.",
-        deviceNotSelected: "Device not selected.",
-        startError: "Something go wrong while starting new measurement.",
-        startOk: "Starting new measurement",
-        stopError: "Something go wrong while stopping new measurement.",
-        stopOk: "Stopping new measurement",
+    notifications: {
+        retry: "Retry",
+        deviceNotSelected: {
+            title: "No device selected",
+            description: "Choose a device from the switcher in the sidebar, then press Start again.",
+        },
+        measurementStart: {
+            loading: "Starting measurement…",
+            success: {
+                title: "Measurement started",
+                description: "Live readings will appear on the dashboard in a moment.",
+            },
+            error: {
+                title: "Measurement didn't start",
+                description: "Check that the device is powered on and connected, then try again.",
+            },
+        },
+        measurementStop: {
+            loading: "Stopping measurement…",
+            success: {
+                title: "Measurement stopped",
+                description: "Recorded data is available in Experiment Data.",
+            },
+            error: {
+                title: "Measurement didn't stop",
+                description: "The device may still be recording. Try again in a moment.",
+            },
+        },
+        measurementStalled: {
+            title: "No new readings",
+            description: "The measurement service isn't responding. Readings will resume automatically once it's back.",
+        },
+        measurementResumed: {
+            title: "Readings resumed",
+        },
+        deviceDisconnected: {
+            title: "Device disconnected",
+            description: "Check the USB cable and power. The connection will be restored automatically.",
+        },
+        deviceReconnected: {
+            title: "Device connected again",
+        },
+        deviceAdd: {
+            success: {
+                title: "Device added",
+                description: "You can now select it in the sidebar.",
+            },
+            error: {
+                title: "Device wasn't added",
+                description: "Check the entered addresses and try again.",
+            },
+        },
+        deviceUpdate: {
+            success: {
+                title: "Changes saved",
+            },
+            error: {
+                title: "Changes weren't saved",
+                description: "Your edits are still in the form. Try saving again.",
+            },
+        },
+        deviceDelete: {
+            success: {
+                title: "Device deleted",
+            },
+            error: {
+                title: "Device wasn't deleted",
+                description: "It may still be used by a measurement. Stop it and try again.",
+            },
+        },
+        measurementsLoad: {
+            error: {
+                title: "Couldn't load experiment data",
+                description: "The data service is unavailable. Check your connection and retry.",
+            },
+        },
     },
     fittingsSettingsPage: {
         PTRForwardModelsLabel: "PTR Forward",

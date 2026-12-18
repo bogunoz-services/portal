@@ -1,8 +1,9 @@
 import type {ExperimentMeasurements} from "@/models/experiment/experiment-measurement.ts";
 import type {Device} from "@/models/device/device.ts";
 import type {ExperimentConfiguration} from "@/models/experiment/experiment-configuration.ts";
+import type {ExperimentStatus} from "@/models/experiment/experiment-status.ts";
 import {action, makeObservable, observable} from "mobx";
-import {toast} from "sonner";
+import {notify} from "@/lib/notify.ts";
 import {en} from "@/text/en.ts";
 import {experimentService} from "@/services/experiment-service.ts";
 import type {MeasurementFilter} from "@/models/measurement/measurement-filter.ts";
@@ -36,6 +37,12 @@ export interface ExperimentStoreInterface {
 
 const POLL_INTERVAL_MS_MEASUREMENT = 1_000;
 const POLL_INTERVAL_MS_DEVICES = 5_000;
+const MAX_MISSED_MEASUREMENTS = 3;   // tyle nieudanych odczytów z rzędu, zanim ostrzeżemy użytkownika
+
+const NOTIFICATION_IDS = {
+    deviceConnection: "device-connection",
+    measurementStalled: "measurement-stalled",
+};
 
 class ExperimentStore implements ExperimentStoreInterface {
 
@@ -43,6 +50,7 @@ class ExperimentStore implements ExperimentStoreInterface {
     _measurementStarted: boolean = false;
 
     _selectedDevice: Device | null = null;
+    _connectionLost: boolean = false;
     _deviceStatus: boolean | null = false;
 
 
@@ -71,7 +79,8 @@ class ExperimentStore implements ExperimentStoreInterface {
 
     startMeasurement = async () => {
         if (this._selectedDevice === null) {
-            toast.info(en.toast.deviceNotSelected);
+            notify.warning(en.notifications.deviceNotSelected);
+            return;
         }
 
         const configuration: ExperimentConfiguration = {
@@ -88,24 +97,39 @@ class ExperimentStore implements ExperimentStoreInterface {
             max_consecutive_errors: 5
         }
 
-        const result = await experimentService.startMeasurement(configuration);
-        if (!result.status) {
-            toast.error(en.toast.startError);
-        } else {
-            toast.info(en.toast.startOk);
+        try {
+            await notify.promise(
+                this._ensureStatus(experimentService.startMeasurement(configuration)),
+                en.notifications.measurementStart,
+            );
             this._setMeasurementStarted(true);
+        } catch {
+            // komunikat o błędzie pokazuje notify.promise
         }
     }
 
     stopMeasurement = async () => {
-        const result = await experimentService.stopMeasurement();
-
-        if (!result.status) {
-            toast.error(en.toast.stopError);
-        } else {
-            toast.info(en.toast.stopOk);
+        try {
+            await notify.promise(
+                this._ensureStatus(experimentService.stopMeasurement()),
+                en.notifications.measurementStop,
+            );
             this._setMeasurementStarted(false);
+            this._connectionLost = false;
+            notify.dismiss(NOTIFICATION_IDS.measurementStalled);
+            notify.dismiss(NOTIFICATION_IDS.deviceConnection);
+        } catch {
+            // komunikat o błędzie pokazuje notify.promise
         }
+    }
+
+    // serwis zwraca status=false zamiast błędu HTTP, więc zamieniamy go na odrzucony promise
+    _ensureStatus = async (request: Promise<ExperimentStatus>) => {
+        const result = await request;
+        if (!result.status) {
+            throw new Error(result.exception ?? "Experiment service returned status=false");
+        }
+        return result;
     }
 
     getHistoryMeasurements = async () => await experimentService.getMeasurementHistory()
@@ -117,6 +141,7 @@ class ExperimentStore implements ExperimentStoreInterface {
     startPoolingMeasurement = () => {
         let stopped = false;
         let timer: ReturnType<typeof setTimeout>;
+        let missed = 0;
 
         const tick = async () => {
             if (stopped) return;
@@ -126,7 +151,15 @@ class ExperimentStore implements ExperimentStoreInterface {
                 if (!stopped && measurement) {
                     this._addMeasurement(measurement);
                 }
+                if (missed >= MAX_MISSED_MEASUREMENTS) {
+                    notify.success(en.notifications.measurementResumed, {id: NOTIFICATION_IDS.measurementStalled});
+                }
+                missed = 0;
             } catch (error) {
+                missed += 1;
+                if (!stopped && missed === MAX_MISSED_MEASUREMENTS) {
+                    notify.warning(en.notifications.measurementStalled, {id: NOTIFICATION_IDS.measurementStalled});
+                }
             }
 
             if (!stopped) {
@@ -174,11 +207,11 @@ class ExperimentStore implements ExperimentStoreInterface {
            try {
                const status = await experimentService.getDeviceStatus()
                if (!stopped) {
-                   this._setDeviceStatus(status);
+                   this._updateDeviceStatus(status);
                }
            } catch {
                if (!stopped) {
-                   this._setDeviceStatus(false);
+                   this._updateDeviceStatus(false);
                }
            }
 
@@ -193,6 +226,22 @@ class ExperimentStore implements ExperimentStoreInterface {
             stopped = true;
             clearTimeout(timer);
         };
+    }
+
+    // serwis rozłącza urządzenie po zatrzymaniu pomiaru, więc utrata połączenia
+    // jest istotna tylko w trakcie pomiaru; powiadamiamy o zmianie stanu, a nie przy każdym odpytaniu
+    _updateDeviceStatus = (status: boolean) => {
+        const previous = this._deviceStatus;
+        this._setDeviceStatus(status);
+
+        if (previous === true && !status && this._measurementStarted) {
+            this._connectionLost = true;
+            notify.warning(en.notifications.deviceDisconnected, {id: NOTIFICATION_IDS.deviceConnection});
+        }
+        if (status && this._connectionLost) {
+            this._connectionLost = false;
+            notify.success(en.notifications.deviceReconnected, {id: NOTIFICATION_IDS.deviceConnection});
+        }
     }
 
     getUsbResources = async () => {

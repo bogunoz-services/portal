@@ -14,7 +14,7 @@ import DeviceCell from "@/components/layout/data-table/DeviceCell.tsx";
 import type {LogoKey} from "@/models/device/device.ts";
 import DateCell from "@/components/layout/data-table/DateCell.tsx";
 import {useCallback, useEffect, useState} from "react";
-import {toast} from "sonner";
+import {notify} from "@/lib/notify.ts";
 import { Button } from "@/components/ui/button.tsx";
 import {ArrowDown, ArrowUp, ArrowUpDown} from "lucide-react";
 import type {ExperimentStoreInterface} from "@/stores/experiment-store.ts";
@@ -38,6 +38,7 @@ const DataTablePageContainer = observer((props: DataTablePageProps) => {
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
     const [sorting, setSorting] = useState<SortingState>([]);
+    const [reloadKey, setReloadKey] = useState(0);
 
 
     useEffect(() => {
@@ -60,7 +61,10 @@ const DataTablePageContainer = observer((props: DataTablePageProps) => {
                 setPageCount(Math.ceil(total / pagination.pageSize));
             } catch (err) {
                 if (!cancelled) {
-                    toast.error(en.toast.loadingError );
+                    notify.error(en.notifications.measurementsLoad.error, {
+                        id: "measurements-load",
+                        onRetry: () => setReloadKey((key) => key + 1),
+                    });
                 }
             } finally {
                 if (!cancelled) {
@@ -73,7 +77,7 @@ const DataTablePageContainer = observer((props: DataTablePageProps) => {
             cancelled = true;
             clearTimeout(timeoutId);
         };
-    }, [experimentStore, pagination.pageIndex, pagination.pageSize, columnFilters]);
+    }, [experimentStore, pagination.pageIndex, pagination.pageSize, columnFilters, reloadKey]);
 
     useEffect(() => {
         setPagination((prev) => ({ ...prev, pageIndex: 0 }));

@@ -358,7 +358,7 @@ const SlotChannelRaw = observer((
                 control={form.control}
                 render={({ field, fieldState }) => (
                     <div className="flex flex-col pr-3">
-                        <FieldLabel className="text-xs font-medium">
+                        <FieldLabel className="text-xs font-medium pb-2">
                             {en.devicePage.slot}
                         </FieldLabel>
                         <Select value={field.value} onValueChange={field.onChange} disabled={disabled}>
@@ -384,7 +384,7 @@ const SlotChannelRaw = observer((
                 control={form.control}
                 render={({ field, fieldState }) => (
                     <div>
-                        <FieldLabel className="text-xs font-medium">
+                        <FieldLabel className="text-xs font-medium pb-2">
                             {en.devicePage.channel}
                         </FieldLabel>
                         <div className="flex flex-col gap-1 flex-1">

@@ -5,7 +5,7 @@ import * as React from "react";
 import {useCallback, useEffect} from "react";
 import {roots} from "@/roots/routes.ts";
 import {useNavigationHandler} from "@/roots/navigation-handler.ts";
-import {toast} from "sonner";
+import {notify} from "@/lib/notify.ts";
 import {en} from "@/text/en.ts";
 import type {ProviderName} from "@/lib/firebase.ts";
 import type {AuthStateInterface} from "@/stores/auth-store.ts";
@@ -36,8 +36,9 @@ const SidebarContainer = observer((props: SidebarContainerProps) => {
     const deleteDevice = useCallback(async (hash: string) => {
         try {
             await experimentStore.deleteDevice(hash);
+            notify.success(en.notifications.deviceDelete.success);
         } catch {
-            toast.error(en.toast.deviceDeleteFailed);
+            notify.error(en.notifications.deviceDelete.error);
         }
     }, [experimentStore]);
 

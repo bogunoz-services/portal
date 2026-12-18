@@ -2,7 +2,7 @@ import {observer} from "mobx-react-lite";
 import * as z from "zod";
 import {useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
-import {toast} from "sonner";
+import {notify} from "@/lib/notify.ts";
 import {useCallback, useEffect} from "react";
 import { deviceFormSchema } from "@/features/daqqs/device-form.schema.ts";
 import DeviceSettingsPage from "@/components/pages/daqs/DeviceSettingsPage.tsx";
@@ -83,10 +83,12 @@ const DeviceSettingsPageContainer = observer((props: DeviceSettingsPageContainer
             port: data.port
         };
 
-        await experimentStore.addDevice(device)
-
-
-        toast.success(en.toast.deviceAdd)
+        try {
+            await experimentStore.addDevice(device);
+            notify.success(en.notifications.deviceAdd.success);
+        } catch {
+            notify.error(en.notifications.deviceAdd.error);
+        }
 
     }, [experimentStore, deviceId]);
 
@@ -101,18 +103,26 @@ const DeviceSettingsPageContainer = observer((props: DeviceSettingsPageContainer
             port: data.port
         };
 
-        await experimentStore.updateDevice(device)
-
-
-        toast.success(en.toast.deviceUpdate)
+        try {
+            await experimentStore.updateDevice(device);
+            notify.success(en.notifications.deviceUpdate.success);
+        } catch {
+            notify.error(en.notifications.deviceUpdate.error);
+        }
 
     }, [experimentStore, deviceId]);
 
-    const handleDelete = useCallback(() => {
-        if (deviceId) {
-            experimentStore.deleteDevice(deviceId);
-            toast.info(en.toast.deviceDelete);
+    const handleDelete = useCallback(async () => {
+        if (!deviceId) {
+            return;
+        }
+
+        try {
+            await experimentStore.deleteDevice(deviceId);
+            notify.success(en.notifications.deviceDelete.success);
             navigation.toDevice("add");
+        } catch {
+            notify.error(en.notifications.deviceDelete.error);
         }
     }, [experimentStore, deviceId, navigation]);
 
