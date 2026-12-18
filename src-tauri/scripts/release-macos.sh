@@ -42,6 +42,15 @@ TAG="v$VERSION"
 [[ "$(uname -m)" == "arm64" ]] || die "budowanie tylko na Macu z Apple Silicon"
 [[ -f "$KEY" ]] || die "brak klucza podpisu aktualizacji: $KEY"
 [[ -f "$NOTES" ]] || die "brak changelogu: $NOTES"
+
+# Część serwerowa (repo platform obok portalu) buduje platformy z tagu v<wersja> w repozytoriach
+# daqs i ptr-analysis, więc tagi muszą już być na GitHubie
+SERVER_DIR="${SERVER_DIR:-$(cd "$PORTAL_DIR/.." && pwd)/platform/server}"
+[[ -f "$SERVER_DIR/install.sh" ]] || die "brak instalatora serwera: $SERVER_DIR (inna lokalizacja: SERVER_DIR=...)"
+for service_repo in daqs ptr-analysis; do
+    git ls-remote --exit-code --tags "https://github.com/bogunoz-services/$service_repo.git" "refs/tags/$TAG" >/dev/null \
+        || die "brak tagu $TAG w bogunoz-services/$service_repo (git tag -a $TAG && git push origin $TAG)"
+done
 if (( PUBLISH )); then
     command -v gh >/dev/null || die "brak gh (brew install gh && gh auth login) albo użyj --no-publish"
     gh auth status >/dev/null 2>&1 || die "gh nie jest zalogowane: gh auth login"
@@ -93,6 +102,14 @@ cp "$TARBALL" "$OUT/$TAR_NAME"
 cp "$DMG" "$OUT/"
 cp "$NOTES" "$OUT/CHANGELOG.md"
 
+# instalator serwera: daqs-server/ z wersją w pliku VERSION, bez lokalnego .env
+SERVER_NAME="daqs-server-$VERSION.tar.gz"
+STAGE="$(mktemp -d)"
+rsync -a --exclude .env --exclude '.env.*.bak' "$SERVER_DIR/" "$STAGE/daqs-server/"
+echo "$VERSION" > "$STAGE/daqs-server/VERSION"
+tar -czf "$OUT/$SERVER_NAME" -C "$STAGE" daqs-server
+rm -rf "$STAGE"
+
 python3 - "$OUT/latest.json" "$VERSION" "$NOTES" "$TARBALL.sig" \
     "https://github.com/$REPO/releases/download/$TAG/$TAR_NAME" "$TARGET" <<'EOF'
 import json, sys
@@ -115,7 +132,7 @@ if (( ! PUBLISH )); then
 Nie opublikowano (--no-publish). Aby wydać ręcznie przez stronę GitHuba:
   1. https://github.com/$REPO/releases/new, tag $TAG, tytuł "DAQS $VERSION"
   2. opis: zawartość $NOTES
-  3. załącz: $(basename "$DMG"), $TAR_NAME, latest.json (z $OUT)
+  3. załącz: $(basename "$DMG"), $TAR_NAME, latest.json, $SERVER_NAME (z $OUT)
   4. zostaw zaznaczone "Set as the latest release"
 EOF
     exit 0
@@ -126,7 +143,7 @@ gh release create "$TAG" --repo "$REPO" \
     --title "DAQS $VERSION" \
     --notes-file "$NOTES" \
     --latest \
-    "$OUT/$(basename "$DMG")" "$OUT/$TAR_NAME" "$OUT/latest.json"
+    "$OUT/$(basename "$DMG")" "$OUT/$TAR_NAME" "$OUT/latest.json" "$OUT/$SERVER_NAME"
 
 log "Gotowe: https://github.com/$REPO/releases/tag/$TAG"
 log "Zainstalowane aplikacje pokażą powiadomienie przy następnym sprawdzeniu (start lub co 6 h)."
