@@ -40,11 +40,14 @@ const getAuthHeader = async (): Promise<Record<string, string>> => {
     return token ? {Authorization: `Bearer ${token}`} : {};
 };
 
-export const createServiceClient = (baseUrl: string) => {
+// getBaseUrl wywoływane przy każdym żądaniu: adres pochodzi z konfiguracji uruchomieniowej
+// (runtime-config.ts), ładowanej dopiero po starcie aplikacji
+export const createServiceClient = (getBaseUrl: () => string) => {
     return async function sendRequest<T>(
         endpoint: string,
         options: RequestOptions = {}
     ): Promise<T> {
+        const baseUrl = getBaseUrl();
         const { responseType = BaseResponseType.Json, ...requestOptions } = options;
         const isFormData = requestOptions.body instanceof FormData;
 

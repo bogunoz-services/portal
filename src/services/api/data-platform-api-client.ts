@@ -1,10 +1,4 @@
 import {createServiceClient} from "@/services/api/base-api-client.ts";
+import {getRuntimeConfig} from "@/lib/runtime-config.ts";
 
-const getAPIUrl = () => {
-    if (import.meta.env.VITE_DP_API_URL) {
-        return import.meta.env.VITE_DP_API_URL;
-    }
-    return "";
-};
-
-export const dataPlatformApiClient = createServiceClient(getAPIUrl())
+export const dataPlatformApiClient = createServiceClient(() => getRuntimeConfig().dataPlatformUrl);

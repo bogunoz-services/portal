@@ -1,5 +1,7 @@
 "use client"
 
+import type {NotificationStoreInterface} from "@/stores/notification-store.ts";
+import type {UpdateStoreInterface} from "@/stores/update-store.ts";
 import {
     Sidebar,
     SidebarContent, SidebarFooter,
@@ -27,6 +29,7 @@ import type {NavigationHandler} from "@/roots/navigation-handler.ts";
 interface AppSidebarProps extends ComponentProps<typeof Sidebar> {
     setSelectedDevice: (device: Device) => void
     getDevices: () => Promise<Device[]>
+    getDevicesRevision: () => number
     deleteDevice: (hash: string) => Promise<void>
     navigation: NavigationHandler
     getDeviceConnectionStatus: () => boolean | null;
@@ -37,11 +40,13 @@ interface AppSidebarProps extends ComponentProps<typeof Sidebar> {
     onProviderLogin: (name: ProviderName) => Promise<boolean>
     onEmailLogin: (data: z.infer<typeof loginFormSchema>, mode: LoginFormMode) => Promise<boolean>
     onLogout: () => Promise<void>
+    notificationStore: NotificationStoreInterface
+    updateStore: UpdateStoreInterface
 }
 
 const AppSidebar = observer((props: AppSidebarProps) => {
-    const { getDevices, deleteDevice, navigation, getDeviceConnectionStatus,
-        setSelectedDevice, getUser, isUserLoggedIn, loginForm, onProviderLogin, onEmailLogin, onLogout,
+    const { getDevices, getDevicesRevision, deleteDevice, navigation, getDeviceConnectionStatus,
+        setSelectedDevice, getUser, isUserLoggedIn, loginForm, onProviderLogin, onEmailLogin, onLogout, notificationStore, updateStore,
         ...sidebarProps } = props
 
     return (
@@ -53,6 +58,7 @@ const AppSidebar = observer((props: AppSidebarProps) => {
                         <DeviceSwitcher
                             setSelectedDevice={setSelectedDevice}
                             getDevices={getDevices}
+                            getDevicesRevision={getDevicesRevision}
                             deleteDevice={deleteDevice}
                             getDeviceConnectionStatus={getDeviceConnectionStatus}
                             handleNavigateToDevice={navigation.toDevice}
@@ -89,6 +95,8 @@ const AppSidebar = observer((props: AppSidebarProps) => {
                     onProviderLogin={onProviderLogin}
                     onEmailLogin={onEmailLogin}
                     onLogout={onLogout}
+                notificationStore={notificationStore}
+                updateStore={updateStore}
                 />
             </SidebarFooter>
         </Sidebar>

@@ -26,6 +26,8 @@ export interface ExperimentStoreInterface {
     setDevice: (device: Device) => void
     getDevice: (deviceHash: string) => Promise<Device>;
     getAllDevices: () => Promise<Device[]>;
+    // rośnie po każdym dodaniu/edycji/usunięciu urządzenia; zmiana = listę trzeba pobrać ponownie
+    getDevicesRevision: () => number;
     addDevice: (device: Device) => Promise<string>;
     updateDevice: (device: Device) => Promise<string>;
     deleteDevice: (deviceHash: string) => void;
@@ -53,6 +55,7 @@ class ExperimentStore implements ExperimentStoreInterface {
     _selectedDevice: Device | null = null;
     _connectionLost: boolean = false;
     _deviceStatus: boolean | null = false;
+    _devicesRevision: number = 0;
 
 
     constructor() {
@@ -68,6 +71,9 @@ class ExperimentStore implements ExperimentStoreInterface {
             _deviceStatus: observable,
             _setDeviceStatus: action,
 
+            _devicesRevision: observable,
+            _bumpDevicesRevision: action,
+
         });
     }
 
@@ -77,6 +83,7 @@ class ExperimentStore implements ExperimentStoreInterface {
     _addMeasurement = (measurement: ExperimentMeasurements) => this._measurements.push(measurement);
     _setDevice = (device: Device) => this._selectedDevice = device;
     _setDeviceStatus = (status: boolean | null) => this._deviceStatus = status;
+    _bumpDevicesRevision = () => this._devicesRevision++;
 
     startMeasurement = async () => {
         if (this._selectedDevice === null) {
@@ -266,11 +273,24 @@ class ExperimentStore implements ExperimentStoreInterface {
 
     getAllDevices = async () => await databaseService.getAllDevices();
 
-    addDevice = async (device: Device) => await databaseService.addNewDevice(device);
+    getDevicesRevision = () => this._devicesRevision;
 
-    updateDevice = async (device: Device) => await databaseService.updateDevice(device);
+    addDevice = async (device: Device) => {
+        const hash = await databaseService.addNewDevice(device);
+        this._bumpDevicesRevision();
+        return hash;
+    };
 
-    deleteDevice = async (deviceHash: string) => await databaseService.deleteDevice(deviceHash);
+    updateDevice = async (device: Device) => {
+        const hash = await databaseService.updateDevice(device);
+        this._bumpDevicesRevision();
+        return hash;
+    };
+
+    deleteDevice = async (deviceHash: string) => {
+        await databaseService.deleteDevice(deviceHash);
+        this._bumpDevicesRevision();
+    };
 
     listMeasurements = async (
         filters: MeasurementFilter[],

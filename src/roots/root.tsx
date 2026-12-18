@@ -10,12 +10,19 @@ import {authStore} from "@/stores/auth-store.ts";
 import {experimentStore} from "@/stores/experiment-store.ts";
 import {fittingsStore} from "@/stores/fittings-store.ts";
 import {roots} from "@/roots/routes.ts";
+import {notificationStore} from "@/stores/notification-store.ts";
+import {updateStore} from "@/stores/update-store.ts";
 
 
 export const router = createBrowserRouter([
     {
         path: "/",
-        element: <SidebarContainer experimentStore={experimentStore} authStore={authStore}/>,
+        element: <SidebarContainer
+            experimentStore={experimentStore}
+            authStore={authStore}
+            notificationStore={notificationStore}
+            updateStore={updateStore}
+        />,
         handle: { crumb: () => en.crumbs.root },
         children: [
             {

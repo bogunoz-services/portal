@@ -10,6 +10,8 @@ import {en} from "@/text/en.ts";
 import type {ProviderName} from "@/lib/firebase.ts";
 import type {AuthStateInterface} from "@/stores/auth-store.ts";
 import type {ExperimentStoreInterface} from "@/stores/experiment-store.ts";
+import type {NotificationStoreInterface} from "@/stores/notification-store.ts";
+import {updateStore, type UpdateStoreInterface} from "@/stores/update-store.ts";
 import {useForm} from "react-hook-form";
 import * as z from "zod";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -25,6 +27,8 @@ const loginDefaultValues: LoginFormInput = {
 interface SidebarContainerProps {
     experimentStore: ExperimentStoreInterface;
     authStore: AuthStateInterface;
+    notificationStore: NotificationStoreInterface;
+    updateStore: UpdateStoreInterface;
 }
 
 const SidebarContainer = observer((props: SidebarContainerProps) => {
@@ -34,7 +38,8 @@ const SidebarContainer = observer((props: SidebarContainerProps) => {
     useEffect(() => experimentStore.startPoolingDeviceStatus(), [experimentStore]);
 
     // uid w zależnościach: nowa referencja po zalogowaniu/wylogowaniu, więc DeviceSwitcher
-    // pobiera listę ponownie. Bez zalogowanego użytkownika API i tak odpowie 401
+    // pobiera listę ponownie (po zmianach urządzeń odświeża ją rewizja, use-device-list.ts).
+    // Bez zalogowanego użytkownika API i tak odpowie 401
     const userUid = authStore.getUser()?.uid;
     const getDevices = React.useCallback(async (): Promise<Device[]>  => {
         if (!userUid) {
@@ -89,12 +94,16 @@ const SidebarContainer = observer((props: SidebarContainerProps) => {
         return loggedIn;
     }, [authStore, loginForm]);
 
+    // tylko aplikacja desktopowa; w przeglądarce start() nic nie robi
+    useEffect(() => updateStore.start(), []);
+
     const handleLogout = useCallback(async () => await authStore.logout(), [authStore]);
 
     return (
         <Sidebar
             setSelectedDevice={setSelectedDevice}
             getDevices={getDevices}
+            getDevicesRevision={experimentStore.getDevicesRevision}
             deleteDevice={deleteDevice}
             navigation={navigation}
             getDeviceConnectionStatus={experimentStore.getDeviceStatus}
@@ -108,6 +117,8 @@ const SidebarContainer = observer((props: SidebarContainerProps) => {
             onProviderLogin={handleProviderLogin}
             onEmailLogin={handleEmailLogin}
             onLogout={handleLogout}
+            notificationStore={props.notificationStore}
+            updateStore={props.updateStore}
         />
     );
 });

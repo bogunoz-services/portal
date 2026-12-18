@@ -5,3 +5,6 @@ dist/
 .env
 .env.*
 !.env.example
+
+# artefakty wydań (src-tauri/scripts/release-macos.sh)
+/release/

@@ -1,3 +1,5 @@
+import type {NotificationStoreInterface} from "@/stores/notification-store.ts";
+import type {UpdateStoreInterface} from "@/stores/update-store.ts";
 import { observer } from "mobx-react-lite"
 import AppSidebar from "@/components/layout/sidebar/AppSidebar.tsx"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar.tsx"
@@ -29,6 +31,7 @@ import type {loginFormSchema} from "@/features/auth/login-form-schema.ts";
 interface SidebarProps {
     setSelectedDevice: (device: Device) => void
     getDevices: () => Promise<Device[]>
+    getDevicesRevision: () => number
     deleteDevice: (hash: string) => Promise<void>
     navigation: NavigationHandler
 
@@ -46,12 +49,14 @@ interface SidebarProps {
     onProviderLogin: (name: ProviderName) => Promise<boolean>
     onEmailLogin: (data: z.infer<typeof loginFormSchema>, mode: LoginFormMode) => Promise<boolean>
     onLogout: () => Promise<void>
+    notificationStore: NotificationStoreInterface
+    updateStore: UpdateStoreInterface
 }
 
 const Sidebar = observer((props: SidebarProps) => {
-    const { getDevices, deleteDevice, navigation, getDeviceConnectionStatus, setSelectedDevice,
+    const { getDevices, getDevicesRevision, deleteDevice, navigation, getDeviceConnectionStatus, setSelectedDevice,
         handleOnStart, handleOnStop, showDQQSControlPanel, isMeasurementStarted,
-        getUser, isUserLoggedIn, loginForm, onProviderLogin, onEmailLogin, onLogout } = props
+        getUser, isUserLoggedIn, loginForm, onProviderLogin, onEmailLogin, onLogout, notificationStore, updateStore } = props
 
     return (
         <SidebarProvider>
@@ -59,6 +64,7 @@ const Sidebar = observer((props: SidebarProps) => {
                 variant="inset"
                 setSelectedDevice={setSelectedDevice}
                 getDevices={getDevices}
+                getDevicesRevision={getDevicesRevision}
                 deleteDevice={deleteDevice}
                 navigation={navigation}
                 getDeviceConnectionStatus={getDeviceConnectionStatus}
@@ -68,6 +74,8 @@ const Sidebar = observer((props: SidebarProps) => {
                 onProviderLogin={onProviderLogin}
                 onEmailLogin={onEmailLogin}
                 onLogout={onLogout}
+                notificationStore={notificationStore}
+                updateStore={updateStore}
             />
             <Inset
                 handleOnStop={handleOnStop}

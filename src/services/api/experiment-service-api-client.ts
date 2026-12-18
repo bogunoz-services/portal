@@ -1,10 +1,4 @@
 import {createServiceClient} from "@/services/api/base-api-client.ts";
+import {getRuntimeConfig} from "@/lib/runtime-config.ts";
 
-const getAPIUrl = () => {
-    if (import.meta.env.VITE_ES_API_URL) {
-        return import.meta.env.VITE_ES_API_URL;
-    }
-    return "";
-};
-
-export const experimentServiceApiClient = createServiceClient(getAPIUrl())
+export const experimentServiceApiClient = createServiceClient(() => getRuntimeConfig().experimentServiceUrl);

@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/context-menu.tsx";
 import { Button } from "@/components/ui/button";
 import {LogoMap} from "@/models/device/logo-map.ts";
-import {useEffect} from "react";
+import {useDeviceList} from "@/hooks/use-device-list.ts";
 import type {DeviceVariant} from "@/roots/routes.ts";
 import {cn} from "cn";
 
@@ -31,48 +31,19 @@ import {cn} from "cn";
 interface DeviceSwitcherProps {
     setSelectedDevice: (device: Device) => void
     getDevices: () => Promise<Device[]>;
+    getDevicesRevision: () => number;
     deleteDevice: (hash: string) => Promise<void>;
     getDeviceConnectionStatus: () => boolean | null;
     handleNavigateToDevice: (variant: DeviceVariant, deviceName?: string, hash?: string) => void
 }
 
 const DeviceSwitcher = observer((props: DeviceSwitcherProps) => {
-    const {getDevices, deleteDevice, getDeviceConnectionStatus, handleNavigateToDevice, setSelectedDevice} = props;
+    const {getDevices, getDevicesRevision, deleteDevice, getDeviceConnectionStatus, handleNavigateToDevice, setSelectedDevice} = props;
 
-    const [devices, setDevices] = React.useState<Device[]>([]);
-    const [activeDevice, setActiveDevice] = React.useState<Device>(
-        devices[0]
-    );
-    const [reloadKey, setReloadKey] = React.useState(0);
+    const {devices, activeDevice, selectDevice} = useDeviceList({getDevices, getDevicesRevision, setSelectedDevice});
 
-    const handleSetSelectedDevice = (device: Device) => {
-        setSelectedDevice(device);
-        setActiveDevice(device);
-    }
-
-    useEffect(() => {
-        let cancelled = false;
-
-        const load = async () => {
-            const loaded = await getDevices();
-            if (cancelled) return;
-
-            setDevices(loaded);
-            handleSetSelectedDevice(loaded[0] ?? null);
-
-        };
-
-        void load();
-
-        return () => { cancelled = true; };
-    }, [getDevices, reloadKey]);
-
-    const handleDeleteDevice = async (hash: string) => {
-        await deleteDevice(hash);
-        setReloadKey((key) => key + 1);
-    };
-
-
+    // listę po usunięciu odświeża rewizja urządzeń w store
+    const handleDeleteDevice = async (hash: string) => await deleteDevice(hash);
 
     return (
         <DropdownMenu>
@@ -82,7 +53,7 @@ const DeviceSwitcher = observer((props: DeviceSwitcherProps) => {
             />
             <MenuContent
                 devices={devices}
-                setSelectedDevice={handleSetSelectedDevice}
+                setSelectedDevice={selectDevice}
                 deleteDevice={handleDeleteDevice}
                 handleNavigateToDevice={handleNavigateToDevice}
             />

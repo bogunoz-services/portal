@@ -295,6 +295,11 @@ export const en = {
                 title: "Too many attempts",
                 description: "Access is temporarily blocked. Try again in a few minutes.",
             },
+            // Firebase odrzucił token Google z aplikacji desktopowej (np. klient OAuth z innego projektu)
+            providerRejected: {
+                title: "Google sign-in was rejected",
+                description: "The app's Google client is not accepted by the sign-in service. Contact the administrator.",
+            },
             differentProvider: {
                 title: "Account exists with a different sign-in method",
                 description: "Log in the way you did the first time, e.g. with Google or email.",
@@ -403,6 +408,67 @@ export const en = {
         },
         empty: "No fittings yet. Run one in Experiment Settings.",
         emptyFiltered: "No fittings match the filters. Change or clear them.",
+    },
+    setup: {
+        modes: {
+            local: {
+                title: "On this computer",
+                description: "All data is stored on this computer. Works without a network connection to a server.",
+            },
+            server: {
+                title: "Connect to a server",
+                description: "Data is stored on your institution's server and shared with other users. The device still connects to this computer.",
+            },
+        },
+        localDataLocation: "Data will be stored in",
+        serverUrl: {
+            label: "Server address",
+            description: "The address provided by your administrator.",
+            test: "Test connection",
+            dataPlatform: "Measurement data service",
+            ptrPlatform: "Fittings data service",
+        },
+        insecure: {
+            title: "Unencrypted connection",
+            description: "This server uses http://. Use it only in a trusted local network.",
+        },
+        wizard: {
+            title: "Welcome to DAQS",
+            description: "Choose where the application should store its data.",
+            changeLater: "You can change this later in Application settings.",
+            finish: "Start DAQS",
+        },
+        settings: {
+            menuItem: "Application settings",
+            title: "Application settings",
+            description: "Choose where the application stores its data. Saving restarts the application.",
+            dataNotMoved: "Existing data is not moved between modes. Data stored on this computer stays here and is shown again when you switch back.",
+            cancel: "Cancel",
+            save: "Save and restart",
+        },
+    },
+    notificationsPanel: {
+        title: "Notifications",
+        description: "Updates and messages about the application.",
+        emptyTitle: "You're all caught up",
+        emptyDescription: "New notifications will appear here.",
+    },
+    updates: {
+        notificationTitle: (version: string) => `DAQS ${version} is available`,
+        notificationDescription: (current: string) => `You have version ${current}. Click to see what's new.`,
+        toastDescription: "See what's new and install it from Notifications.",
+        details: "Details",
+        dialogTitle: (version: string) => `What's new in DAQS ${version}`,
+        dialogDescription: (current: string) => `Installed version: ${current}`,
+        noNotes: "No changelog was provided for this version.",
+        downloading: (progress: number | null) => progress === null ? "Downloading..." : `Downloading... ${progress}%`,
+        installing: "Installing. The application will restart in a moment.",
+        later: "Later",
+        install: "Install and restart",
+        failed: {
+            title: "Update failed",
+            description: "The application will keep using the current version. Try again later.",
+        },
     },
     logoutDialog: {
         title: "Log out?",
