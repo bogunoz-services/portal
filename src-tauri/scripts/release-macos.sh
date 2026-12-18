@@ -75,6 +75,8 @@ log "Paczka Pythona i serwisów"
 
 log "Budowanie DAQS.app, DMG i paczki aktualizacji (podpisanej)"
 export PATH="$HOME/.cargo/bin:$PATH"
+# CI=true: DMG bez AppleScriptu sterującego Finderem (bez zgody na automatyzację skrypt się zawiesza)
+CI=true \
 TAURI_SIGNING_PRIVATE_KEY="$(cat "$KEY")" \
 TAURI_SIGNING_PRIVATE_KEY_PASSWORD="${DAQS_UPDATER_KEY_PASSWORD:-}" \
     npx tauri build --bundles app,dmg
