@@ -1,7 +1,7 @@
 import {observer} from "mobx-react-lite";
 import type {Device, LogoKey} from "@/models/device/device.ts";
 import * as React from "react";
-import {SidebarMenu, SidebarMenuButton, SidebarMenuItem} from "@/components/ui/sidebar.tsx";
+import {SidebarMenuButton} from "@/components/ui/sidebar.tsx";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -9,10 +9,8 @@ import {
     DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuShortcut,
     DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu.tsx";
-import {Cable, ChevronsUpDown, GalleryVerticalEnd, GlobeOff, Plus, TrashIcon} from "lucide-react";
+import {ChevronsUpDown, GalleryVerticalEnd, Plus, TrashIcon} from "lucide-react";
 import {en} from "@/text/en.ts";
-import {Marker, MarkerContent, MarkerIcon} from "@/components/ui/marker.tsx";
-import {Spinner} from "@/components/ui/spinner.tsx";
 import {
     ContextMenu,
     ContextMenuContent,
@@ -26,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import {LogoMap} from "@/models/device/logo-map.ts";
 import {useEffect} from "react";
 import type {DeviceVariant} from "@/roots/routes.ts";
+import {cn} from "cn";
 
 
 
@@ -76,57 +75,24 @@ const DeviceSwitcher = observer((props: DeviceSwitcherProps) => {
 
 
     return (
-        <SidebarMenu className="rounded-md border bg-transparent">
-            <SidebarMenuItem>
-                <DropdownMenu>
-                    <MenuTrigger
-                        device={activeDevice}
-                        getDeviceConnectionStatus={getDeviceConnectionStatus}
-                    />
-                    <MenuContent
-                        devices={devices}
-                        setSelectedDevice={handleSetSelectedDevice}
-                        deleteDevice={handleDeleteDevice}
-                        handleNavigateToDevice={handleNavigateToDevice}
-                    />
-                </DropdownMenu>
-            </SidebarMenuItem>
-        </SidebarMenu>
+        <DropdownMenu>
+            <MenuTrigger
+                device={activeDevice}
+                getDeviceConnectionStatus={getDeviceConnectionStatus}
+            />
+            <MenuContent
+                devices={devices}
+                setSelectedDevice={handleSetSelectedDevice}
+                deleteDevice={handleDeleteDevice}
+                handleNavigateToDevice={handleNavigateToDevice}
+            />
+        </DropdownMenu>
     );
 });
 
 
+// ten sam rozmiar co pozostałe przyciski w sekcji DAQS, status połączenia pokazuje dioda
 const MenuTrigger = observer((
-    props: {
-        device: Device | null;
-        getDeviceConnectionStatus: () => boolean | null;
-    }
-) => {
-    const {device} = props;
-
-    const IconComponent = LogoMap[device?.logo as LogoKey] || GalleryVerticalEnd;
-
-    return (
-        <DropdownMenuTrigger asChild>
-            <SidebarMenuButton
-                size="lg"
-
-            >
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-white text-gray-900">
-                    <IconComponent className="size-4" />
-                </div>
-                <ConnectionState
-                    device={device}
-                    getDeviceConnectionStatus={props.getDeviceConnectionStatus}
-                />
-                <ChevronsUpDown className="ml-auto" />
-            </SidebarMenuButton>
-        </DropdownMenuTrigger>
-    )
-});
-
-
-const ConnectionState = observer((
     props: {
         device: Device | null;
         getDeviceConnectionStatus: () => boolean | null;
@@ -135,28 +101,53 @@ const ConnectionState = observer((
     const {device, getDeviceConnectionStatus} = props;
     const status = getDeviceConnectionStatus();
 
-    const getIcon = (status: boolean | null) => {
-        if (status === null) {
-            return <Spinner/>;
-        }
-        if (status) {
-            return <Cable className="text-green-300"/>;
-        }
-
-        return <GlobeOff className="text-red-300"/>;
-    }
+    const IconComponent = LogoMap[device?.logo as LogoKey] || GalleryVerticalEnd;
 
     return (
-        <Marker role="status">
-            <MarkerIcon>
-                {getIcon(status)}
-            </MarkerIcon>
-            <MarkerContent
-                className={status === null ? "shimmer" : "text-foreground"}
+        <DropdownMenuTrigger asChild>
+            <SidebarMenuButton
+                className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                title={connectionLabel(status)}
             >
-                {device?.name}
-            </MarkerContent>
-        </Marker>
+                <IconComponent />
+                <span className={cn("truncate", status === null && "shimmer")}>
+                    {device?.name ?? en.deviceSwitcher.noDevice}
+                </span>
+                <span className="ml-auto flex items-center gap-2">
+                    <ConnectionLed status={status} />
+                    <ChevronsUpDown className="size-3.5 text-muted-foreground" />
+                </span>
+            </SidebarMenuButton>
+        </DropdownMenuTrigger>
+    )
+});
+
+
+const connectionLabel = (status: boolean | null) => {
+    if (status === null) {
+        return en.deviceSwitcher.status.connecting;
+    }
+    return status ? en.deviceSwitcher.status.connected : en.deviceSwitcher.status.disconnected;
+};
+
+// dioda jak w ControlPanel (Start/Stop): zielona z pulsem = połączone, czerwona = brak, szara = łączenie
+const ConnectionLed = observer((props: { status: boolean | null }) => {
+    const {status} = props;
+
+    return (
+        <span className="relative flex size-2" role="status" aria-label={connectionLabel(status)}>
+            {status === true && (
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-40" />
+            )}
+            <span
+                className={cn(
+                    "relative inline-flex size-2 rounded-full",
+                    status === true && "bg-success",
+                    status === false && "bg-destructive",
+                    status === null && "animate-pulse bg-muted-foreground/50",
+                )}
+            />
+        </span>
     );
 });
 

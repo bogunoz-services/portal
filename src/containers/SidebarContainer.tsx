@@ -10,7 +10,17 @@ import {en} from "@/text/en.ts";
 import type {ProviderName} from "@/lib/firebase.ts";
 import type {AuthStateInterface} from "@/stores/auth-store.ts";
 import type {ExperimentStoreInterface} from "@/stores/experiment-store.ts";
+import {useForm} from "react-hook-form";
+import * as z from "zod";
+import {zodResolver} from "@hookform/resolvers/zod";
+import {type LoginFormInput, loginFormSchema} from "@/features/auth/login-form-schema.ts";
+import type {LoginFormMode} from "@/components/layout/auth/LoginForm.tsx";
 
+
+const loginDefaultValues: LoginFormInput = {
+    email: "",
+    password: "",
+}
 
 interface SidebarContainerProps {
     experimentStore: ExperimentStoreInterface;
@@ -53,9 +63,29 @@ const SidebarContainer = observer((props: SidebarContainerProps) => {
         [navigation]
     );
 
-    const handleLogin = useCallback(async (name: ProviderName) => {
-        const result = await authStore.loginWithProvider(name);
-    }, [])
+    const loginForm = useForm<LoginFormInput, unknown, z.infer<typeof loginFormSchema>>({
+        resolver: zodResolver(loginFormSchema),
+        defaultValues: loginDefaultValues,
+    });
+
+    const handleProviderLogin = useCallback(
+        async (name: ProviderName) => await authStore.loginWithProvider(name),
+        [authStore]
+    );
+
+    const handleEmailLogin = useCallback(async (data: z.infer<typeof loginFormSchema>, mode: LoginFormMode) => {
+        const loggedIn = mode === "register"
+            ? await authStore.registerWithEmailAndPassword(data.email, data.password)
+            : await authStore.loginWithEmailAndPassword(data.email, data.password);
+
+        // po błędzie zostaje e-mail, hasło trzeba wpisać ponownie
+        if (!loggedIn) {
+            loginForm.resetField("password");
+        }
+        return loggedIn;
+    }, [authStore, loginForm]);
+
+    const handleLogout = useCallback(async () => await authStore.logout(), [authStore]);
 
     return (
         <Sidebar
@@ -68,6 +98,12 @@ const SidebarContainer = observer((props: SidebarContainerProps) => {
             handleOnStop={handleOnStop}
             showDQQSControlPanel={showDQQSControlPanel}
             isMeasurementStarted={experimentStore.isMeasurementStarted}
+            getUser={authStore.getUser}
+            isUserLoggedIn={authStore.isUserLoggedIn}
+            loginForm={loginForm}
+            onProviderLogin={handleProviderLogin}
+            onEmailLogin={handleEmailLogin}
+            onLogout={handleLogout}
         />
     );
 });

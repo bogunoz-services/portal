@@ -15,6 +15,12 @@ export const en = {
     },
     deviceSwitcher: {
         menuContentLabel: "Devices",
+        noDevice: "No device",
+        status: {
+            connected: "Connected",
+            disconnected: "Disconnected",
+            connecting: "Connecting…",
+        },
         addButtonLabel: "Add Device",
         contextMenu: {
             select: "Select",
@@ -38,6 +44,8 @@ export const en = {
         notifications: "Notifications",
         logOut: "Log Out",
         logIn: "Log In",
+        guest: "Guest",
+        notLoggedIn: "Not logged in",
     },
     dashboardPage: {
         charts: {
@@ -243,6 +251,59 @@ export const en = {
                 description: "The results service is unavailable. Check your connection and retry.",
             },
         },
+        login: {
+            success: {
+                title: "Logged in",
+            },
+            error: {
+                title: "Couldn't log in",
+                description: "Something went wrong. Try again in a moment.",
+            },
+        },
+        register: {
+            success: {
+                title: "Account created",
+            },
+            error: {
+                title: "Couldn't create the account",
+                description: "Something went wrong. Try again in a moment.",
+            },
+        },
+        logout: {
+            success: {
+                title: "Logged out",
+            },
+            error: {
+                title: "Couldn't log out",
+                description: "Try again in a moment.",
+            },
+        },
+        authErrors: {
+            invalidCredentials: {
+                title: "Wrong email or password",
+                description: "Check your credentials and try again.",
+            },
+            emailInUse: {
+                title: "This email is already registered",
+                description: "Log in instead, or use a different email.",
+            },
+            weakPassword: {
+                title: "Password is too weak",
+                description: "Use at least 6 characters.",
+            },
+            tooManyRequests: {
+                title: "Too many attempts",
+                description: "Access is temporarily blocked. Try again in a few minutes.",
+            },
+            differentProvider: {
+                title: "Account exists with a different sign-in method",
+                description: "Log in the way you did the first time, e.g. with Google or email.",
+            },
+            network: {
+                title: "No connection",
+                description: "Check your internet connection and try again.",
+            },
+        },
         fittingLoad: {
             error: {
                 title: "Couldn't load the selected fitting",
@@ -343,6 +404,12 @@ export const en = {
         empty: "No fittings yet. Run one in Experiment Settings.",
         emptyFiltered: "No fittings match the filters. Change or clear them.",
     },
+    logoutDialog: {
+        title: "Log out?",
+        description: "You'll need to log in again to run fittings and save results.",
+        cancel: "Cancel",
+        confirm: "Log Out",
+    },
     loginDialog: {
         continue: {
             google: "Continue with Google",
@@ -350,7 +417,22 @@ export const en = {
             facebook: "Continue with Facebook",
         },
         welcome: "Welcome back",
-        signIn: "Or sign in to continue",
-        logIn: "Loging in ..."
+        createAccount: "Create an account",
+        unavailable: "Not available yet",
+        loginDescription: "Log in to run fittings and save results.",
+        registerDescription: "Sign up with a provider or your email.",
+        signIn: "Or continue with email",
+        logIn: "Logging in…",
+        form: {
+            email: "Email",
+            emailPlaceholder: "name@example.com",
+            password: "Password",
+            submitLogin: "Log In",
+            submitRegister: "Sign Up",
+            noAccount: "Don't have an account?",
+            haveAccount: "Already have an account?",
+            switchToRegister: "Sign up",
+            switchToLogin: "Log in",
+        },
     }
 };

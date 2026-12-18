@@ -6,7 +6,6 @@ import DataTablePageContainer from "@/containers/pages/daqs/DataTablePageContain
 import DashboardPageContainer from "@/containers/pages/daqs/DashboardPageContainer.tsx";
 import FittingsSettingsPageContainer from "@/containers/pages/fittings/FittingsSettingsPageContainer.tsx";
 import FittingsDashboardPageContainer from "@/containers/pages/fittings/FittingsDashboardPageContainer.tsx";
-import LoginDialog from "@/components/layout/sidebar/LoginDialog.tsx";
 import {authStore} from "@/stores/auth-store.ts";
 import {experimentStore} from "@/stores/experiment-store.ts";
 import {fittingsStore} from "@/stores/fittings-store.ts";

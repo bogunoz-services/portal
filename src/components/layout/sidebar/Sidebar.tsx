@@ -19,6 +19,12 @@ import ThemeToggle from "@/components/layout/header/ThemeToggle.tsx";
 import {en} from "@/text/en.ts";
 import {cn} from "cn";
 import type {NavigationHandler} from "@/roots/navigation-handler.ts";
+import type {AppUser} from "@/features/auth/app-user.ts";
+import type {ProviderName} from "@/lib/firebase.ts";
+import type {UseFormReturn} from "react-hook-form";
+import * as z from "zod";
+import type {LoginFormMode} from "@/components/layout/auth/LoginForm.tsx";
+import type {loginFormSchema} from "@/features/auth/login-form-schema.ts";
 
 interface SidebarProps {
     setSelectedDevice: (device: Device) => void
@@ -33,11 +39,19 @@ interface SidebarProps {
 
     showDQQSControlPanel: () => boolean
     isMeasurementStarted: () => boolean
+
+    getUser: () => AppUser | null
+    isUserLoggedIn: () => boolean
+    loginForm: UseFormReturn<any, any, any>
+    onProviderLogin: (name: ProviderName) => Promise<boolean>
+    onEmailLogin: (data: z.infer<typeof loginFormSchema>, mode: LoginFormMode) => Promise<boolean>
+    onLogout: () => Promise<void>
 }
 
 const Sidebar = observer((props: SidebarProps) => {
     const { getDevices, deleteDevice, navigation, getDeviceConnectionStatus, setSelectedDevice,
-        handleOnStart, handleOnStop, showDQQSControlPanel, isMeasurementStarted } = props
+        handleOnStart, handleOnStop, showDQQSControlPanel, isMeasurementStarted,
+        getUser, isUserLoggedIn, loginForm, onProviderLogin, onEmailLogin, onLogout } = props
 
     return (
         <SidebarProvider>
@@ -48,6 +62,12 @@ const Sidebar = observer((props: SidebarProps) => {
                 deleteDevice={deleteDevice}
                 navigation={navigation}
                 getDeviceConnectionStatus={getDeviceConnectionStatus}
+                getUser={getUser}
+                isUserLoggedIn={isUserLoggedIn}
+                loginForm={loginForm}
+                onProviderLogin={onProviderLogin}
+                onEmailLogin={onEmailLogin}
+                onLogout={onLogout}
             />
             <Inset
                 handleOnStop={handleOnStop}

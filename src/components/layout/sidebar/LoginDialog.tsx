@@ -1,15 +1,28 @@
 import {useState} from "react";
 import {observer} from "mobx-react-lite";
-import {Dialog, DialogContent, DialogHeader, DialogTitle} from "@/components/ui/dialog.tsx";
+import type {UseFormReturn} from "react-hook-form";
+import * as z from "zod";
+import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from "@/components/ui/dialog.tsx";
 import {Button} from "@/components/ui/button.tsx";
+import {Spinner} from "@/components/ui/spinner.tsx";
 import type {ProviderName} from "@/lib/firebase.ts";
 import {FieldSeparator} from "@/components/ui/field.tsx";
 import {en} from "@/text/en.ts";
+import LoginForm, {type LoginFormMode} from "@/components/layout/auth/LoginForm.tsx";
+import type {loginFormSchema} from "@/features/auth/login-form-schema.ts";
 
 interface LoginDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
+
+    loginForm: UseFormReturn<any, any, any>;
+    // true = zalogowano, dialog się zamyka
+    onProviderLogin: (name: ProviderName) => Promise<boolean>;
+    onEmailLogin: (data: z.infer<typeof loginFormSchema>, mode: LoginFormMode) => Promise<boolean>;
 }
+
+// "email" = logowanie formularzem, reszta to providerzy
+type PendingLogin = ProviderName | "email";
 
 const AppleLogo = () => (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -38,57 +51,81 @@ const FacebookLogo = () => (
     </svg>
 );
 
-const options: {name: ProviderName; label: string; Icon: () => any}[] = [
-    {name: "google", label: en.loginDialog.continue.google, Icon: GoogleLogo},
-    {name: "apple", label: en.loginDialog.continue.apple, Icon: AppleLogo},
-    {name: "facebook", label: en.loginDialog.continue.facebook, Icon: FacebookLogo},
+// Apple i Meta na razie zablokowane - providerzy nie są jeszcze skonfigurowani
+const options: {name: ProviderName; label: string; Icon: () => any; enabled: boolean}[] = [
+    {name: "google", label: en.loginDialog.continue.google, Icon: GoogleLogo, enabled: true},
+    {name: "apple", label: en.loginDialog.continue.apple, Icon: AppleLogo, enabled: false},
+    {name: "facebook", label: en.loginDialog.continue.facebook, Icon: FacebookLogo, enabled: false},
 ];
 
 const LoginDialog = observer((props: LoginDialogProps) => {
-    const {open, onOpenChange} = props;
-    const [loading, setLoading] = useState<ProviderName | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    const {open, onOpenChange, loginForm, onProviderLogin, onEmailLogin} = props;
+    const [loading, setLoading] = useState<PendingLogin | null>(null);
+    const [mode, setMode] = useState<LoginFormMode>("login");
 
-    /*const handleLogin = async (name: ProviderName) => {
-        setError(null);
-        setLoading(name);
+    const isRegister = mode === "register";
+
+    const run = async (pending: PendingLogin, login: () => Promise<boolean>) => {
+        setLoading(pending);
         try {
-            const result = await signInWith(name);
-            console.log(result.user); // displayName, email, photoURL, uid
-            onOpenChange(false);
-        } catch (e: any) {
-            if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") {
-                setError("Nie udało się zalogować. Spróbuj ponownie.");
+            if (await login()) {
+                handleOpenChange(false);
             }
         } finally {
             setLoading(null);
         }
-    };*/
+    };
+
+    // po zamknięciu dialog wraca do logowania z pustym formularzem
+    const handleOpenChange = (next: boolean) => {
+        if (!next) {
+            loginForm.reset();
+            setMode("login");
+        }
+        onOpenChange(next);
+    };
+
+    const handleModeChange = (next: LoginFormMode) => {
+        loginForm.clearErrors();
+        setMode(next);
+    };
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent className="sm:max-w-sm">
                 <DialogHeader className="text-center sm:text-center">
-                    <DialogTitle className="text-xl">{en.loginDialog.welcome}</DialogTitle>
+                    <DialogTitle className="text-xl">
+                        {isRegister ? en.loginDialog.createAccount : en.loginDialog.welcome}
+                    </DialogTitle>
+                    <DialogDescription>
+                        {isRegister ? en.loginDialog.registerDescription : en.loginDialog.loginDescription}
+                    </DialogDescription>
                 </DialogHeader>
-                <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
-                    {en.loginDialog.signIn}
-                </FieldSeparator>
                 <div className="flex flex-col gap-3">
-                    {options.map(({name, label, Icon}) => (
+                    {options.map(({name, label, Icon, enabled}) => (
                         <Button
                             key={name}
                             variant="outline"
-                            disabled={loading !== null}
-                            //onClick={() => handleLogin(name)}
+                            disabled={!enabled || loading !== null}
+                            title={enabled ? undefined : en.loginDialog.unavailable}
+                            onClick={() => run(name, () => onProviderLogin(name))}
                         >
-                            <Icon />
+                            {loading === name ? <Spinner /> : <Icon />}
                             {loading === name ? en.loginDialog.logIn : label}
                         </Button>
                     ))}
-                    {error && <p className="text-center text-sm text-destructive">{error}</p>}
                 </div>
-                <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card"/>
+                <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
+                    {en.loginDialog.signIn}
+                </FieldSeparator>
+                <LoginForm
+                    form={loginForm}
+                    onSubmit={(data) => run("email", () => onEmailLogin(data, mode))}
+                    mode={mode}
+                    onModeChange={handleModeChange}
+                    isPending={loading === "email"}
+                    disabled={loading !== null}
+                />
             </DialogContent>
         </Dialog>
     );
