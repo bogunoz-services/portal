@@ -36,6 +36,7 @@ const DeviceSettingsPageContainer = observer((props: DeviceSettingsPageContainer
             resourceAddress: "",
             voltage_slot: "",
             voltage_channel: "",
+            port: "",
         },
     });
 
@@ -63,7 +64,7 @@ const DeviceSettingsPageContainer = observer((props: DeviceSettingsPageContainer
                     resourceAddress: "",
                     voltage_slot: "",
                     voltage_channel: "",
-
+                    port: "",
                 });
             }
         }
@@ -105,12 +106,14 @@ const DeviceSettingsPageContainer = observer((props: DeviceSettingsPageContainer
 
         try {
             await experimentStore.updateDevice(device);
+            // zapisane wartości stają się punktem odniesienia dla przycisku Reset
+            form.reset(data);
             notify.success(en.notifications.deviceUpdate.success);
         } catch {
             notify.error(en.notifications.deviceUpdate.error);
         }
 
-    }, [experimentStore, deviceId]);
+    }, [experimentStore, deviceId, form]);
 
     const handleDelete = useCallback(async () => {
         if (!deviceId) {

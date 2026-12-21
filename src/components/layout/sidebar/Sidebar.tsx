@@ -103,7 +103,7 @@ const Inset = observer((
         .map((m) => (m.handle as any).crumb(m))
 
     return (
-        <SidebarInset className="min-w-0 overflow-hidden">
+        <SidebarInset className="min-w-0 overflow-clip">
             <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 backdrop-blur-xl supports-backdrop-filter:bg-background/60">
                 <div className="flex min-w-0 items-center gap-2 px-4">
                     <SidebarTrigger className="-ml-1" />

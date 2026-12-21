@@ -255,12 +255,13 @@ class ExperimentStore implements ExperimentStoreInterface {
     }
 
     getUsbResources = async () => {
+        // przy dodawaniu pierwszego urządzenia nic nie jest jeszcze wybrane
         const configuration: DeviceConfiguration = {
-            device_hash: this._selectedDevice!.hash,
-            daq_resource_address: this._selectedDevice!.resource_address,
-            thermo_resource_address: this._selectedDevice!.port,
-            voltage_slot: this._selectedDevice!.voltage_slot,
-            voltage_channel: this._selectedDevice!.voltage_channel,
+            device_hash: this._selectedDevice?.hash ?? "",
+            daq_resource_address: this._selectedDevice?.resource_address ?? "",
+            thermo_resource_address: this._selectedDevice?.port ?? "",
+            voltage_slot: this._selectedDevice?.voltage_slot ?? "",
+            voltage_channel: this._selectedDevice?.voltage_channel ?? "",
         }
         return await experimentService.getResources(configuration)
     }

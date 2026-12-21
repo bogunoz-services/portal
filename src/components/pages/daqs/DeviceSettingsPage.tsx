@@ -1,23 +1,31 @@
 import { observer } from "mobx-react-lite";
-import { FieldError, FieldLabel } from "@/components/ui/field.tsx";
 import { en } from "@/text/en.ts";
-import {Computer, CheckCircle2, PlusCircle, Trash2, PencilLine, Undo2, Usb} from "lucide-react";
-import {Separator} from "@/components/ui/separator.tsx";
+import {ChevronDown, PencilLine, Trash2} from "lucide-react";
 import { Input } from "@/components/ui/input.tsx";
+import {InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput} from "@/components/ui/input-group.tsx";
 import { LogoMap } from "@/models/device/logo-map.ts";
-import { Card, CardContent } from "@/components/ui/card.tsx";
-import {Controller, type UseFormReturn, useFormState} from "react-hook-form";
+import type {LogoKey} from "@/models/device/device.ts";
+import {type UseFormReturn, useFormState} from "react-hook-form";
 import * as z from "zod";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu.tsx";
 import {deviceFormPrefix} from "@/containers/pages/constants.ts";
 import {deviceFormFields, type deviceFormSchema} from "@/features/daqqs/device-form.schema.ts";
-import {ButtonGroup} from "@/components/ui/button-group.tsx";
 import {Button} from "@/components/ui/button.tsx";
-import {useEffect, useState} from "react";
-import SectionHeader from "@/components/layout/page/SectionHeader.tsx";
+import {Spinner} from "@/components/ui/spinner.tsx";
+import {useCallback, useEffect, useState} from "react";
+import FormHeader from "@/components/layout/form/FormHeader.tsx";
+import FormSection from "@/components/layout/form/FormSection.tsx";
+import FormField from "@/components/layout/form/FormField.tsx";
+import {formControlClassName} from "@/components/layout/form/form-control.ts";
+import DeleteDeviceDialog from "@/components/pages/daqs/DeleteDeviceDialog.tsx";
 import type {DeviceVariant} from "@/roots/routes.ts";
-
-
 
 interface DeviceSettingsPageProps {
     form: UseFormReturn<any, any, any>
@@ -25,387 +33,309 @@ interface DeviceSettingsPageProps {
     onUpdate: (data: z.infer<typeof deviceFormSchema>) => Promise<void>
     handleEditability: (variant?: DeviceVariant) => boolean;
     handleNavigateToDevice: (variant: DeviceVariant) => void
-    handleDelete: () => void
+    handleDelete: () => Promise<void>
     getUsbResources: () => Promise<string[]>
-    variant?: DeviceVariant
+    variant: DeviceVariant
 }
 
 
 const DeviceSettingsPage = observer((props: DeviceSettingsPageProps) => {
     const { form, onSubmit, onUpdate, variant, handleEditability, handleNavigateToDevice, handleDelete, getUsbResources } = props;
-    const disable = handleEditability(variant);
+    const readOnly = handleEditability(variant);
     const [resources, setResources] = useState<string[]>([]);
 
-    useEffect(() => {
-        const load = async () => {
-            try {
-                setResources(await getUsbResources());
-            } catch (error) {
-                setResources([]);
-            }
+    const loadResources = useCallback(async () => {
+        try {
+            setResources(await getUsbResources());
+        } catch {
+            setResources([]);
         }
+    }, [getUsbResources]);
 
-        load()
-    }, []);
+    useEffect(() => {
+        if (!readOnly) {
+            void loadResources();
+        }
+    }, [loadResources, readOnly]);
 
     return (
-        <div className="flex flex-col gap-6 pt-6">
-            <div>
-                <ContextButtons
-                    onUpdate={onUpdate}
-                    variant={variant}
-                    handleNavigateToDevice={handleNavigateToDevice}
-                    handleDelete={handleDelete}
+        <div className="mx-auto w-full max-w-4xl pt-8">
+            <FormHeader title={en.devicePage.titles[variant]} description={en.devicePage.description}>
+                {variant === "inspect" &&
+                    <Button variant="outline" onClick={() => handleNavigateToDevice("edit")}>
+                        <PencilLine />
+                        {en.devicePage.buttons.edit}
+                    </Button>
+                }
+            </FormHeader>
+
+            <form
+                id={deviceFormPrefix}
+                onSubmit={form.handleSubmit(variant === "edit" ? onUpdate : onSubmit)}
+                className="divide-y"
+            >
+                <GeneralSection form={form} readOnly={readOnly} />
+                <ConnectionSection
                     form={form}
+                    readOnly={readOnly}
+                    resources={resources}
+                    onResourcesOpen={loadResources}
                 />
-            </div>
+                <VoltageSection form={form} readOnly={readOnly} />
 
-            <div className="w-full space-y-6 flex flex-col items-start">
-                <form id={deviceFormPrefix} onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-6">
-                    <fieldset disabled={disable} className="w-full space-y-6 group">
-                        <div className="flex flex-col md:flex-row gap-6 w-full">
-                            <div className="w-full md:w-5/12">
-                                <UsbDeviceMapping
-                                    form={form}
-                                    disabled={disable}
-                                    resources={resources}
-                                />
-                            </div>
-                            <div className="w-full md:w-7/12">
-                                <DaqsMapping
-                                    form={form}
-                                    disabled={disable}
-                                    resources={resources}
-                                />
-                            </div>
-                        </div>
-                    </fieldset>
-                </form>
-            </div>
-
+                {!readOnly &&
+                    <FormActions form={form} variant={variant} handleDelete={handleDelete} />
+                }
+            </form>
         </div>
     );
 });
 
 
-const ContextButtons = observer((
+const FormActions = observer((
     props: {
-        onUpdate: (data: z.infer<typeof deviceFormSchema>) => Promise<void>
-        variant?: DeviceVariant
-        handleNavigateToDevice: (variant: DeviceVariant) => void
-        handleDelete: () => void
         form: UseFormReturn<any, any, any>
+        variant: DeviceVariant
+        handleDelete: () => Promise<void>
     }
 ) => {
-    const {onUpdate, variant, handleNavigateToDevice, handleDelete, form} = props;
+    const {form, variant, handleDelete} = props;
+    const [deleteOpen, setDeleteOpen] = useState(false);
 
-    const { isDirty } = useFormState({ control: form.control });
+    const { isDirty, isSubmitting } = useFormState({ control: form.control });
 
-    if (variant === "add") {
-        return (
-            <ButtonGroup>
-                <Button type="submit" form={deviceFormPrefix}>
-                    <CheckCircle2 />
-                    {en.devicePage.buttons.save}
-                </Button>
+    return (
+        <div className="flex items-center gap-2 pt-6">
+            {variant === "edit" &&
                 <Button
                     type="button"
-                    variant="outline"
-                    disabled={!isDirty}
-                    onClick={() => form.reset()}
+                    variant="ghost"
+                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    disabled={isSubmitting}
+                    onClick={() => setDeleteOpen(true)}
                 >
-                    <Undo2 className="size-4" />
-                </Button>
-            </ButtonGroup>
-        )
-    }
-
-    if (variant === "edit") {
-        return (
-            <ButtonGroup>
-                <Button
-                    type="button"
-                    onClick={form.handleSubmit(onUpdate)}
-                >
-                    <CheckCircle2 />
-                    {en.devicePage.buttons.save}
-                </Button>
-                <Button
-                    onClick={() => handleNavigateToDevice("add")}
-                >
-                    <PlusCircle/>
-                    {en.devicePage.buttons.add}
-                </Button>
-                <Button variant="destructive" onClick={() => handleDelete()}>
-                    <Trash2/>
+                    <Trash2 />
                     {en.devicePage.buttons.delete}
                 </Button>
-                <Button
-                    type="button"
-                    variant="outline"
-                    disabled={!isDirty}
-                    onClick={() => form.reset()}
-                >
-                    <Undo2 className="size-4" />
-                </Button>
-            </ButtonGroup>
-        )
-    }
-
-    if (variant === "inspect") {
-        return (
-            <ButtonGroup>
-                <Button onClick={() => handleNavigateToDevice("edit")}>
-                    <PencilLine />
-                    {en.devicePage.buttons.edit}
-                </Button>
-            </ButtonGroup>
-        )
-    }
-
-    return null;
+            }
+            <Button
+                type="button"
+                variant="outline"
+                className="ml-auto"
+                disabled={!isDirty || isSubmitting}
+                onClick={() => form.reset()}
+            >
+                {en.devicePage.buttons.reset}
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <Spinner />}
+                {variant === "add" ? en.devicePage.buttons.add : en.devicePage.buttons.save}
+            </Button>
+            <DeleteDeviceDialog open={deleteOpen} onOpenChange={setDeleteOpen} onDelete={handleDelete} />
+        </div>
+    );
 });
 
 
+interface DeviceSectionProps {
+    form: UseFormReturn<any, any, any>
+    readOnly: boolean
+}
 
-const DaqsMapping = observer((
-    props: {
-        form: UseFormReturn
-        disabled: boolean
-        resources: string[]
-    }
-) => {
-    const { form, disabled, resources } = props;
+const GeneralSection = observer((props: DeviceSectionProps) => {
+    const { form, readOnly } = props;
+    const texts = en.devicePage;
 
     return (
-        <Card>
-            <SectionHeader
-                icon={Computer}
-                title={en.devicePage.daqsSectionTitle}
-                description={`${en.devicePage.daqsSectionDescription}.`}
-            />
-            <CardContent className="space-y-8">
-
-                <div className="flex gap-2 w-full">
-                    <FieldLabel className="text-xs font-medium">
-                        {en.devicePage.nameLabel}
-                    </FieldLabel>
-                    <Separator orientation="vertical" />
-                    <div className="flex gap-2 flex-1">
-                        <Controller
-                            name={deviceFormFields.logo}
-                            control={form.control}
-                            render={({ field, fieldState }) => (
-                                <div className="flex flex-col gap-1">
-                                    <Select
-                                        value={field.value || "cpu"}
-                                        onValueChange={field.onChange}
-                                    >
-                                        <SelectTrigger
-                                            aria-invalid={fieldState.invalid}
-                                        >
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent align="start">
-                                            <SelectGroup>
-                                                {Object.entries(LogoMap).map(([key, IconComponent]) => (
-                                                    <SelectItem key={key} value={key}>
-                                                        <div className="flex items-center gap-2">
-                                                            <IconComponent className="size-4 shrink-0" />
-                                                        </div>
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
-
-                                    {fieldState.error && (
-                                        <span className="text-wrap text-xs text-destructive">
-                                            {fieldState.error.message}
-                                        </span>
-                                    )}
-                                </div>
-                            )}
-                        />
-
-                        <Controller
-                            name={deviceFormFields.name}
-                            control={form.control}
-                            render={({ field, fieldState }) => (
-                                <div className="flex flex-col gap-1 flex-1">
-                                    <Input
-                                        {...field}
-                                        placeholder="DAQ6510"
-                                        aria-invalid={fieldState.invalid}
-                                    />
-                                    {fieldState.error && (
-                                        <span className="text-xs text-destructive">
-                                            {fieldState.error.message}
-                                         </span>
-                                    )}
-                                </div>
-                            )}
-                        />
-                    </div>
-                </div>
-
-                <Controller
-                    name={deviceFormFields.resourceAddress}
-                    control={form.control}
-                    render={({ field, fieldState }) => (
-                        <div className="flex gap-2 w-full">
-                            <FieldLabel className="text-xs font-medium text-nowrap">
-                                {en.devicePage.resourceAddress}
-                            </FieldLabel>
-                            <Separator orientation="vertical" />
-                            <div className="flex flex-col gap-1 flex-1">
-                                <Input
-                                    {...field}
-                                    placeholder="USB0::0x05E6::..."
-                                    aria-invalid={fieldState.invalid}
-                                />
-                                {fieldState.error && (
-                                    <span className="text-xs text-destructive">
-                                        {fieldState.error.message}
-                                     </span>
-                                )}
-                            </div>
-
-                        </div>
-                    )}
-                />
-
-                <SlotChannelRaw
+        <FormSection title={texts.generalSection.title} description={texts.generalSection.description}>
+            <div className="grid grid-cols-[4rem_minmax(0,1fr)] gap-4">
+                <FormField
                     form={form}
-                    label={en.devicePage.voltage}
-                    slotName={deviceFormFields.voltage_slot}
-                    channelName={deviceFormFields.voltage_channel}
-                    disabled={disabled}
-                />
-            </CardContent>
-        </Card>
-    );
-});
-
-const UsbDeviceMapping = observer((
-    props: {
-        form: UseFormReturn
-        disabled: boolean
-        resources: string[]
-    }
-) => {
-    const {form, disabled, resources} = props;
-
-    return (
-        <Card>
-            <SectionHeader
-                icon={Usb}
-                title={en.devicePage.usbDeviceMappingTitle}
-                description={`${en.devicePage.usbDeviceMappingDescription}.`}
-            />
-            <CardContent className="space-y-8">
-                <Controller
-                    name={deviceFormFields.port}
-                    control={form.control}
-                    render={({ field, fieldState }) => (
-                        <div className="flex gap-2 w-full">
-                            <FieldLabel className="text-xs font-medium text-nowrap">
-                                {en.devicePage.resourceAddress}
-                            </FieldLabel>
-                            <Separator orientation="vertical" />
-                            <div className="flex flex-col gap-1 flex-1">
-                                <Input
-                                    {...field}
-                                    placeholder="USB0::0x05E6::..."
-                                    aria-invalid={fieldState.invalid}
-                                />
-                                {fieldState.error && (
-                                    <span className="text-xs text-destructive">
-                                        {fieldState.error.message}
-                                     </span>
-                                )}
-                            </div>
-
-                        </div>
+                    formPrefix={deviceFormPrefix}
+                    name={deviceFormFields.logo}
+                    label={texts.iconLabel}
+                    readOnly={readOnly}
+                    renderValue={(value) => <DeviceIcon name={value} />}
+                >
+                    {({ field, id, invalid }) => (
+                        <Select value={field.value || "cpu"} onValueChange={field.onChange}>
+                            <SelectTrigger id={id} aria-invalid={invalid} className={formControlClassName}>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent align="start">
+                                <SelectGroup>
+                                    {Object.keys(LogoMap).map((key) => (
+                                        <SelectItem key={key} value={key} aria-label={key}>
+                                            <DeviceIcon name={key} />
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
                     )}
-                    />
-            </CardContent>
-        </Card>
+                </FormField>
+                <FormField
+                    form={form}
+                    formPrefix={deviceFormPrefix}
+                    name={deviceFormFields.name}
+                    label={texts.nameLabel}
+                    readOnly={readOnly}
+                >
+                    {({ field, id, invalid }) => (
+                        <Input
+                            {...field}
+                            id={id}
+                            placeholder={texts.placeholders.name}
+                            aria-invalid={invalid}
+                            className={formControlClassName}
+                        />
+                    )}
+                </FormField>
+            </div>
+        </FormSection>
     );
 });
 
-const SlotChannelRaw = observer((
-    props: {
-        form: UseFormReturn
-        label: string,
-        slotName: string,
-        channelName: string,
-        disabled: boolean
+const DeviceIcon = observer((props: { name: string }) => {
+    const Icon = LogoMap[props.name as LogoKey] ?? LogoMap.cpu;
+
+    return <Icon className="size-4 shrink-0" />;
+});
+
+const ConnectionSection = observer((
+    props: DeviceSectionProps & {
+        resources: string[]
+        onResourcesOpen: () => Promise<void>
     }
 ) => {
-    const {form, label, slotName, channelName, disabled} = props;
+    const { form, readOnly, resources, onResourcesOpen } = props;
+    const texts = en.devicePage;
 
     return (
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-start">
-            <label className="text-xs font-medium whitespace-nowrap w-1/5 shrink-0">
-                {label}
-            </label>
+        <FormSection title={texts.connectionSection.title} description={texts.connectionSection.description}>
+            <AddressField
+                form={form}
+                readOnly={readOnly}
+                name={deviceFormFields.resourceAddress}
+                label={texts.daqAddress}
+                placeholder={texts.placeholders.daqAddress}
+                resources={resources}
+                onResourcesOpen={onResourcesOpen}
+            />
+            <AddressField
+                form={form}
+                readOnly={readOnly}
+                name={deviceFormFields.port}
+                label={texts.thermocoupleAddress}
+                placeholder={texts.placeholders.thermocoupleAddress}
+                resources={resources}
+                onResourcesOpen={onResourcesOpen}
+            />
+        </FormSection>
+    );
+});
 
-            <Separator orientation={"vertical"} />
+// Adres wpisywany ręcznie albo wybrany z listy wykrytych urządzeń (lista odświeża się przy otwarciu)
+const AddressField = observer((
+    props: DeviceSectionProps & {
+        name: string
+        label: string
+        placeholder: string
+        resources: string[]
+        onResourcesOpen: () => Promise<void>
+    }
+) => {
+    const { form, readOnly, name, label, placeholder, resources, onResourcesOpen } = props;
+    const texts = en.devicePage.detectedDevices;
 
-            <Controller
-                name={slotName}
-                control={form.control}
-                render={({ field, fieldState }) => (
-                    <div className="flex flex-col pr-3">
-                        <FieldLabel className="text-xs font-medium pb-2">
-                            {en.devicePage.slot}
-                        </FieldLabel>
-                        <Select value={field.value} onValueChange={field.onChange} disabled={disabled}>
-                            <SelectTrigger aria-invalid={fieldState.invalid}>
-                                <SelectValue placeholder={en.devicePage.slotPlaceholder} />
+    return (
+        <FormField form={form} formPrefix={deviceFormPrefix} name={name} label={label} readOnly={readOnly}>
+            {({ field, id, invalid }) => (
+                <InputGroup className={formControlClassName}>
+                    <InputGroupInput
+                        {...field}
+                        id={id}
+                        placeholder={placeholder}
+                        spellCheck={false}
+                        aria-invalid={invalid}
+                    />
+                    <InputGroupAddon align="inline-end">
+                        <DropdownMenu onOpenChange={(open) => open && void onResourcesOpen()}>
+                            <DropdownMenuTrigger asChild>
+                                <InputGroupButton size="icon-xs" aria-label={`${texts.title}: ${label}`} title={texts.title}>
+                                    <ChevronDown />
+                                </InputGroupButton>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-auto max-w-md">
+                                <DropdownMenuLabel>{texts.title}</DropdownMenuLabel>
+                                {resources.length === 0 &&
+                                    <DropdownMenuItem disabled>{texts.empty}</DropdownMenuItem>
+                                }
+                                {resources.map((resource) => (
+                                    <DropdownMenuItem
+                                        key={resource}
+                                        className="break-all"
+                                        onSelect={() => field.onChange(resource)}
+                                    >
+                                        {resource}
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </InputGroupAddon>
+                </InputGroup>
+            )}
+        </FormField>
+    );
+});
+
+const VoltageSection = observer((props: DeviceSectionProps) => {
+    const { form, readOnly } = props;
+    const texts = en.devicePage;
+
+    return (
+        <FormSection title={texts.voltageSection.title} description={texts.voltageSection.description}>
+            <div className="grid grid-cols-2 gap-4">
+                <FormField
+                    form={form}
+                    formPrefix={deviceFormPrefix}
+                    name={deviceFormFields.voltage_slot}
+                    label={texts.slot}
+                    readOnly={readOnly}
+                >
+                    {({ field, id, invalid }) => (
+                        <Select value={field.value} onValueChange={field.onChange}>
+                            <SelectTrigger id={id} aria-invalid={invalid} className={formControlClassName}>
+                                <SelectValue placeholder={texts.placeholders.slot} />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="1">Slot 1</SelectItem>
                                 <SelectItem value="2">Slot 2</SelectItem>
                             </SelectContent>
                         </Select>
-
-                        {fieldState.error && (
-                            <span className="text-wrap text-xs text-destructive">
-                                        {fieldState.error.message}
-                                    </span>
-                        )}
-                    </div>
-                )}
-            />
-            <Controller
-                name={channelName}
-                control={form.control}
-                render={({ field, fieldState }) => (
-                    <div>
-                        <FieldLabel className="text-xs font-medium pb-2">
-                            {en.devicePage.channel}
-                        </FieldLabel>
-                        <div className="flex flex-col gap-1 flex-1">
-                            <Input
-                                {...field}
-                                placeholder={en.devicePage.channelPlaceholder}
-                                aria-invalid={fieldState.invalid}
-                                className="w-full"
-                            />
-                        </div>
-                        {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                    </div>
-                )}
-            />
-        </div>
+                    )}
+                </FormField>
+                <FormField
+                    form={form}
+                    formPrefix={deviceFormPrefix}
+                    name={deviceFormFields.voltage_channel}
+                    label={texts.channel}
+                    readOnly={readOnly}
+                >
+                    {({ field, id, invalid }) => (
+                        <Input
+                            {...field}
+                            id={id}
+                            placeholder={texts.placeholders.channel}
+                            aria-invalid={invalid}
+                            className={formControlClassName}
+                        />
+                    )}
+                </FormField>
+            </div>
+        </FormSection>
     );
-})
+});
 
 
 export default DeviceSettingsPage;
-
-function useCallback(arg0: () => Promise<void>, arg1: (() => Promise<string[]>)[]) {
-    throw new Error("Function not implemented.");
-}

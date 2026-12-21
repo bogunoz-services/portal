@@ -13,6 +13,7 @@ import {en} from "@/text/en.ts";
 import type {FittingsStoreInterface} from "@/stores/fittings-store.ts";
 import type {FittingConfiguration} from "@/models/fitting/fitting-configuration.ts";
 import {useNavigationHandler} from "@/roots/navigation-handler.ts";
+import {formatFormNumber} from "@/lib/number-format.ts";
 
 
 export interface FittingsSettingsPageContainerProps {
@@ -25,23 +26,23 @@ const placeholders = en.fittingsSettingsPage.placeholders;
 const defaultValues: FittingsFormInput = {
     dataFile: undefined as unknown as File,
     sampleName: "",
-    numberOfStarts: placeholders.numberOfStarts,
+    numberOfStarts: formatFormNumber(placeholders.numberOfStarts),
     alreadyNormalized: placeholders.alreadyNormalized,
     frequencyUnit: placeholders.frequencyUnit as FittingsFormInput["frequencyUnit"],
-    maxFrequency: placeholders.maxFrequency,
+    maxFrequency: formatFormNumber(placeholders.maxFrequency),
     outlierThreshold: placeholders.outlierThreshold,
-    l2: placeholders.l2,
-    k1: placeholders.k1,
-    l1: placeholders.l1,
-    alfa1: placeholders.alfa1,
-    k3: placeholders.k3,
-    alfa3: placeholders.alfa3,
-    r21: placeholders.r21,
-    dPump: placeholders.dPump,
-    anisotropy: placeholders.anisotropy,
-    q: placeholders.q,
-    c2: placeholders.c2,
-    weight: placeholders.weight,
+    l2: formatFormNumber(placeholders.l2),
+    k1: formatFormNumber(placeholders.k1),
+    l1: formatFormNumber(placeholders.l1),
+    alfa1: formatFormNumber(placeholders.alfa1),
+    k3: formatFormNumber(placeholders.k3),
+    alfa3: formatFormNumber(placeholders.alfa3),
+    r21: formatFormNumber(placeholders.r21),
+    dPump: formatFormNumber(placeholders.dPump),
+    anisotropy: formatFormNumber(placeholders.anisotropy),
+    q: formatFormNumber(placeholders.q),
+    c2: formatFormNumber(placeholders.c2),
+    weight: formatFormNumber(placeholders.weight),
 }
 
 // "nor_31A_25C_3008.dat" -> "nor_31A_25C_3008"
