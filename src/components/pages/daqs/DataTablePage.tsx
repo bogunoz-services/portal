@@ -1,5 +1,5 @@
 import {observer} from "mobx-react-lite";
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table.tsx";
+import {Table, TableBody, TableCell, TableHeader, TableRow} from "@/components/ui/table.tsx";
 import {dataTableColumns, dataTableSchema, dataTableFeatures} from "@/features/daqqs/data-table.schema.ts";
 import {z} from "zod";
 import {
@@ -16,6 +16,7 @@ import {type UniqueIdentifier} from "@dnd-kit/core";
 import {Loader2} from "lucide-react";
 import {en} from "@/text/en.ts";
 import {SortableContext, verticalListSortingStrategy} from "@dnd-kit/sortable";
+import SortableHead from "@/components/layout/data-table/SortableHead.tsx";
 import DataTableFooter from "@/components/layout/data-table/DataTableFooter.tsx";
 import {Card} from "@/components/ui/card.tsx";
 import DateRangeFilter from "@/components/layout/data-table/DateRangeFilter.tsx";
@@ -33,6 +34,7 @@ interface DataTablePageProps {
     columns: any;
 
     pageCount: number;
+    total: number;
     pagination: PaginationState;
     onPaginationChange: OnChangeFn<PaginationState>;
 
@@ -58,6 +60,7 @@ const DataTablePage = observer((props: DataTablePageProps) => {
         initialData,
         columns,
         pageCount,
+        total,
         pagination,
         onPaginationChange,
         columnVisibility,
@@ -84,6 +87,10 @@ const DataTablePage = observer((props: DataTablePageProps) => {
         data: initialData,
         columns,
         manualPagination: true,
+        manualSorting: true,
+        // lista ma zawsze jakąś kolejność, więc kliknięcia przełączają tylko rosnąco/malejąco
+        enableSortingRemoval: false,
+        enableMultiSort: false,
         manualFiltering: true,
         pageCount,
         state: {
@@ -105,23 +112,30 @@ const DataTablePage = observer((props: DataTablePageProps) => {
             <Card className="gap-0 py-0">
                 <TableFilteringHeader
                     table={table}
+                    columnVisibility={columnVisibility}
                     columnFilters={columnFilters}
                     onColumnFiltersChange={onColumnFilterChange}
                     getFilterValue={getFilterValue}
                     setFilterValue={setFilterValue}
                     deviceOptions={deviceOptions}
                 />
-                <Table className="table-fixed w-full min-w-[750px] text-[0.8rem]">
+                <Table className="w-full text-[0.8rem] [&_tr>*:first-child]:pl-4 [&_tr>*:last-child]:pr-4">
                     <TableHeader className="sticky top-0 z-10 bg-muted/50 [&_th]:h-10 [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground">
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
                                 {headerGroup.headers.map((header) => {
                                     return (
-                                        <TableHead key={header.id} colSpan={header.colSpan}>
+                                        <SortableHead
+                                            key={header.id}
+                                            colSpan={header.colSpan}
+                                            canSort={header.column.getCanSort()}
+                                            sorted={header.column.getIsSorted()}
+                                            onSort={header.column.getToggleSortingHandler()}
+                                        >
                                             {header.isPlaceholder ? null : (
                                                 <FlexRender header={header} />
                                             )}
-                                        </TableHead>
+                                        </SortableHead>
                                     )
                                 })}
                             </TableRow>
@@ -155,7 +169,7 @@ const DataTablePage = observer((props: DataTablePageProps) => {
                         )}
                     </TableBody>
                 </Table>
-                <DataTableFooter table={table}/>
+                <DataTableFooter table={table} total={total} />
             </Card>
         </div>
     );
@@ -174,7 +188,7 @@ const DataTableRow = observer((
     return (
         <TableRow className="hover:bg-muted/40">
             {row.getVisibleCells().map((cell) => (
-                <TableCell key={cell.id} className="py-2.5">
+                <TableCell key={cell.id} className="py-1.5">
                     <FlexRender cell={cell} />
                 </TableCell>
             ))}
@@ -186,6 +200,7 @@ const DataTableRow = observer((
 const TableFilteringHeader = observer((
     props: {
         table: any;
+        columnVisibility: ColumnVisibilityState;
         columnFilters: ColumnFiltersState;
         onColumnFiltersChange: (filters: ColumnFiltersState) => void;
         getFilterValue: <T>(filters: ColumnFiltersState, id: string) => (T | undefined);
@@ -193,7 +208,7 @@ const TableFilteringHeader = observer((
         deviceOptions: FilterOption[];
     }
 ) => {
-    const {table, columnFilters, onColumnFiltersChange, getFilterValue, setFilterValue, deviceOptions} = props;
+    const {table, columnVisibility, columnFilters, onColumnFiltersChange, getFilterValue, setFilterValue, deviceOptions} = props;
 
     // Filtry działają od razu (kontener odczekuje 300 ms przed zapytaniem), bez przycisku "Apply"
     const set = (id: string, value: unknown) => onColumnFiltersChange(setFilterValue(columnFilters, id, value));
@@ -232,7 +247,7 @@ const TableFilteringHeader = observer((
                     onChange={set}
                 />
                 <div className="ml-auto">
-                    <ColumnVisibilityMenu table={table} labels={columnLabels} />
+                    <ColumnVisibilityMenu table={table} columnVisibility={columnVisibility} labels={columnLabels} />
                 </div>
             </div>
             <ActiveFilters

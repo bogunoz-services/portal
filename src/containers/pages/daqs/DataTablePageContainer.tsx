@@ -4,19 +4,19 @@ import {z} from "zod"
 import {dataTableColumns, type dataTableSchema, dataTableFeatures} from "@/features/daqqs/data-table.schema.ts";
 import {
     type ColumnFiltersState,
-    type ColumnVisibilityState,
     createColumnHelper,
     type PaginationState,
     type SortingState
 } from "@tanstack/react-table";
+import {useColumnVisibility} from "@/hooks/use-column-visibility.ts";
 import {en} from "@/text/en.ts";
 import DeviceCell from "@/components/layout/data-table/DeviceCell.tsx";
 import type {LogoKey} from "@/models/device/device.ts";
 import DateCell from "@/components/layout/data-table/DateCell.tsx";
+import {NumberCell, NumberHeader} from "@/components/layout/data-table/NumberCell.tsx";
+import {formatTableNumber} from "@/lib/number-format.ts";
 import {useCallback, useEffect, useState} from "react";
 import {notify} from "@/lib/notify.ts";
-import { Button } from "@/components/ui/button.tsx";
-import {ArrowDown, ArrowUp, ArrowUpDown} from "lucide-react";
 import type {ExperimentStoreInterface} from "@/stores/experiment-store.ts";
 import type {FilterOption} from "@/models/filter/filter-value.ts";
 
@@ -31,14 +31,15 @@ const DataTablePageContainer = observer((props: DataTablePageProps) => {
 
     const [data, setData] = useState<z.infer<typeof dataTableSchema>[]>([]);
     const [pageCount, setPageCount] = useState(0);
+    const [total, setTotal] = useState(0);
     const [isLoading, setIsLoading] = useState(false);
     const [pagination, setPagination] = useState<PaginationState>({
         pageIndex: 0,
         pageSize: 10,
     });
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-    const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
-    const [sorting, setSorting] = useState<SortingState>([]);
+    const [columnVisibility, setColumnVisibility] = useColumnVisibility("measurements-table-columns");
+    const [sorting, setSorting] = useState<SortingState>([{id: dataTableColumns.time, desc: true}]);
     const [reloadKey, setReloadKey] = useState(0);
     const [deviceOptions, setDeviceOptions] = useState<FilterOption[]>([]);
 
@@ -66,6 +67,7 @@ const DataTablePageContainer = observer((props: DataTablePageProps) => {
             try {
                 const {items, total} = await experimentStore.listMeasurements(
                     columnFilters,
+                    sorting,
                     pagination.pageIndex,
                     pagination.pageSize,
                 );
@@ -74,6 +76,7 @@ const DataTablePageContainer = observer((props: DataTablePageProps) => {
                console.warn({items, total})
 
                 setData(items);
+                setTotal(total);
                 setPageCount(Math.ceil(total / pagination.pageSize));
             } catch (err) {
                 if (!cancelled) {
@@ -93,11 +96,11 @@ const DataTablePageContainer = observer((props: DataTablePageProps) => {
             cancelled = true;
             clearTimeout(timeoutId);
         };
-    }, [experimentStore, pagination.pageIndex, pagination.pageSize, columnFilters, reloadKey]);
+    }, [experimentStore, pagination.pageIndex, pagination.pageSize, columnFilters, sorting, reloadKey]);
 
     useEffect(() => {
         setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-    }, [columnFilters]);
+    }, [columnFilters, sorting]);
 
 
     const columnHelper = createColumnHelper<
@@ -118,36 +121,19 @@ const DataTablePageContainer = observer((props: DataTablePageProps) => {
         }),*/
         columnHelper.accessor((row) => row.time, {
             id: dataTableColumns.time,
+            sortDescFirst: true,
             header: en.dataTablePage.table.timeColumn,
-            enableSorting: true,
             cell: ({row}) => (
                <DateCell
                    value={row.original.time}
+                   withSeconds
                />
             ),
         }),
         columnHelper.accessor((row) => row.device.name, {
             id: dataTableColumns.device,
-            header: ({ column }) => {
-                const sorted = column.getIsSorted();
-
-                return (
-                    <Button
-                        variant="ghost"
-                        onClick={column.getToggleSortingHandler()}
-                    >
-                        Device
-                        {sorted === "asc" ? (
-                            <ArrowUp className="ml-2 h-4 w-4" />
-                        ) : sorted === "desc" ? (
-                            <ArrowDown className="ml-2 h-4 w-4" />
-                        ) : (
-                            <ArrowUpDown className="ml-2 h-4 w-4" />
-                        )}
-                    </Button>
-                );
-            },
-            enableSorting: true,
+            sortDescFirst: false,
+            header: en.dataTablePage.table.deviceColumn,
             cell: ({row}) => (
                 <DeviceCell
                     name={row.original.device.name}
@@ -157,29 +143,32 @@ const DataTablePageContainer = observer((props: DataTablePageProps) => {
         }),
         columnHelper.accessor((row) => row.t1, {
             id: dataTableColumns.t1,
+            sortDescFirst: true,
             header: () => (
-                <div className="text-left">{en.dataTablePage.table.thermocouple_1Column}</div>
+                <NumberHeader label={en.dataTablePage.table.thermocouple_1Column} unit={en.dataTablePage.units.temperature} />
             ),
             cell: ({ getValue }) => (
-                <div className="text-left tabular-nums">{getValue().toFixed(4)}</div>
+                <NumberCell>{formatTableNumber(getValue(), 4)}</NumberCell>
             ),
         }),
         columnHelper.accessor((row) => row.t2, {
             id: dataTableColumns.t2,
+            sortDescFirst: true,
             header: () => (
-                <div className="text-left">{en.dataTablePage.table.thermocouple_2Column}</div>
+                <NumberHeader label={en.dataTablePage.table.thermocouple_2Column} unit={en.dataTablePage.units.temperature} />
             ),
             cell: ({ getValue }) => (
-                <div className="text-left tabular-nums">{getValue().toFixed(4)}</div>
+                <NumberCell>{formatTableNumber(getValue(), 4)}</NumberCell>
             ),
         }),
         columnHelper.accessor((row) => row.voltage, {
             id: dataTableColumns.voltage,
+            sortDescFirst: true,
             header: () => (
-                <div className="text-left">{en.dataTablePage.table.voltageColumn}</div>
+                <NumberHeader label={en.dataTablePage.table.voltageColumn} unit={en.dataTablePage.units.voltage} />
             ),
             cell: ({ getValue }) => (
-                <div className="text-left tabular-nums">{getValue().toFixed(4)}</div>
+                <NumberCell>{formatTableNumber(getValue(), 4)}</NumberCell>
             ),
         }),
     ]);
@@ -203,6 +192,7 @@ const DataTablePageContainer = observer((props: DataTablePageProps) => {
             columns={columns}
 
             pageCount={pageCount}
+            total={total}
             pagination={pagination}
             onPaginationChange={setPagination}
 

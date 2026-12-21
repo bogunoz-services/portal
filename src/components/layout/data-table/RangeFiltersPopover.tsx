@@ -70,7 +70,7 @@ const parseNumber = (text: string): number | null | undefined => {
 };
 
 // Tekst trzymamy lokalnie, żeby dało się wpisać niepełną liczbę (np. "2e-"); do filtra trafia tylko poprawna
-const RangeFilterField = observer((props: {
+export const RangeFilterField = observer((props: {
     label: string;
     value?: RangeValue;
     onChange: (value: RangeValue | undefined) => void;

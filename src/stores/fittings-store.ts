@@ -11,13 +11,14 @@ import type {FittingsPage} from "@/models/fitting/fittings-page.ts";
 import type {FittingDetails} from "@/models/fitting/fitting-details.ts";
 import type {FittingsFormInput} from "@/features/fittings/fittings-form-schema.ts";
 import type {FittingFilter} from "@/models/fitting/fitting-filter.ts";
+import type {Sorting} from "@/models/filter/sorting.ts";
 import type {FittingUser} from "@/models/fitting/fitting-user.ts";
 
 export interface FittingsStoreInterface {
     runFitting: (configuration: FittingConfiguration, dataFile: File, onShowResults: () => void) => Promise<FittingRun | null>
     isFittingRunning: () => boolean
 
-    listFittings: (filters: FittingFilter[], pageIndex: number, pageSize: number) => Promise<FittingsPage>
+    listFittings: (filters: FittingFilter[], sorting: Sorting[], pageIndex: number, pageSize: number) => Promise<FittingsPage>
     getFitting: (fittingHash: string) => Promise<FittingDetails>
     getFittingUsers: () => Promise<FittingUser[]>
 
@@ -106,8 +107,8 @@ class FittingsStore implements FittingsStoreInterface {
 
     isFittingRunning = () => this._fittingRunning;
 
-    listFittings = async (filters: FittingFilter[], pageIndex: number, pageSize: number) =>
-        await fittingsDatabaseService.listFittings(filters, pageIndex, pageSize);
+    listFittings = async (filters: FittingFilter[], sorting: Sorting[], pageIndex: number, pageSize: number) =>
+        await fittingsDatabaseService.listFittings(filters, sorting, pageIndex, pageSize);
 
     getFittingUsers = async () => await fittingsDatabaseService.getUsers();
 

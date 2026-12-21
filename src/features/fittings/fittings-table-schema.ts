@@ -1,4 +1,5 @@
 import {
+    columnVisibilityFeature,
     createCoreRowModel, createPaginatedRowModel,
     createSortedRowModel, rowPaginationFeature,
     rowSelectionFeature,
@@ -8,6 +9,7 @@ import {
 import {z} from "zod";
 
 export const fittingsTableFeatures = tableFeatures({
+    columnVisibilityFeature,
     rowPaginationFeature,
     rowSelectionFeature,
     rowSortingFeature,
@@ -28,6 +30,15 @@ export const fittingsTableColumns = {
     r2Amp: "r2Amp",
     r2Phase: "r2Phase",
     resNorm: "resNorm",
+}
+
+// Kolumny ukryte na start, żeby jakość dopasowania (R²) mieściła się bez przewijania.
+// Użytkownik widzi ich liczbę przy przycisku "Columns" i może je włączyć
+export const fittingsHiddenColumns = {
+    [fittingsTableColumns.anisotropyRatio]: false,
+    [fittingsTableColumns.k3]: false,
+    [fittingsTableColumns.kParallel]: false,
+    [fittingsTableColumns.resNorm]: false,
 }
 
 // Id filtrów rozumiane przez ptr-platform-service (POST /api/v1/fittings/list-fittings)

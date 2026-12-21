@@ -48,6 +48,21 @@ const SidebarContainer = observer((props: SidebarContainerProps) => {
         return await experimentStore.getAllDevices();
     }, [experimentStore, userUid]);
 
+    // tutaj, a nie na dashboardzie: przejście na inną stronę nie może zostawić luki na wykresie
+    const isMeasurementStarted = experimentStore.isMeasurementStarted();
+    useEffect(() => {
+        if (isMeasurementStarted) {
+            return experimentStore.startPoolingMeasurement();
+        }
+    }, [experimentStore, isMeasurementStarted]);
+
+    // żądania wymagają tokenu, więc dopiero po zalogowaniu
+    useEffect(() => {
+        if (userUid) {
+            void experimentStore.restoreMeasurement();
+        }
+    }, [experimentStore, userUid]);
+
     const setSelectedDevice = useCallback((device: Device) => {
         experimentStore.setDevice(device);
     }, [experimentStore]);
@@ -111,6 +126,7 @@ const SidebarContainer = observer((props: SidebarContainerProps) => {
             handleOnStop={handleOnStop}
             showDQQSControlPanel={showDQQSControlPanel}
             isMeasurementStarted={experimentStore.isMeasurementStarted}
+            getMeasurementStartedAt={experimentStore.getMeasurementStartedAt}
             getUser={authStore.getUser}
             isUserLoggedIn={authStore.isUserLoggedIn}
             loginForm={loginForm}

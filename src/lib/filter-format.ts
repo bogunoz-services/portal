@@ -1,15 +1,15 @@
 import {format, isSameDay} from "date-fns";
-import {pl} from "date-fns/locale";
+import {enGB} from "date-fns/locale";
 import {en} from "@/text/en.ts";
 import type {DateRangeValue, RangeValue} from "@/models/filter/filter-value.ts";
 
-const formatDate = (iso: string) => format(new Date(iso), "dd MMM yyyy, HH:mm", { locale: pl });
+const formatDate = (iso: string) => format(new Date(iso), "dd MMM yyyy, HH:mm", { locale: enGB });
 
 // Liczby z tabel mają rząd od 1e-9 do 1e6, więc krótko: 3 cyfry znaczące
 export const formatFilterNumber = (value: number) => Number(value.toPrecision(3)).toString();
 
-const formatDay = (date: Date) => format(date, "dd MMM yyyy", { locale: pl });
-const formatTime = (date: Date) => format(date, "HH:mm", { locale: pl });
+const formatDay = (date: Date) => format(date, "dd MMM yyyy", { locale: enGB });
+const formatTime = (date: Date) => format(date, "HH:mm", { locale: enGB });
 
 // Krótko, żeby przycisk i chip mieściły się w pasku: całe dni bez godzin, jeden dzień bez powtórzonej daty
 export const formatDateRange = (value: DateRangeValue): string => {

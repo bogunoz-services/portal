@@ -10,7 +10,7 @@ const initialsOf = (name: string) =>
 
 const UserCell = ({displayName, avatarUrl}: UserCellProps) => (
     <div className="flex items-center gap-2">
-        <Avatar className="h-7 w-7">
+        <Avatar className="size-6">
             {avatarUrl && (
                 <AvatarImage
                     src={avatarUrl}
@@ -18,7 +18,7 @@ const UserCell = ({displayName, avatarUrl}: UserCellProps) => (
                     referrerPolicy="no-referrer"
                 />
             )}
-            <AvatarFallback className="text-xs">{initialsOf(displayName)}</AvatarFallback>
+            <AvatarFallback className="text-[0.625rem]">{initialsOf(displayName)}</AvatarFallback>
         </Avatar>
         <span className="truncate">{displayName}</span>
     </div>

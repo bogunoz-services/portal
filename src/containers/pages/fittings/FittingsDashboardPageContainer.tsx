@@ -11,18 +11,22 @@ import {
     type SortingState
 } from "@tanstack/react-table";
 import {
+    fittingsHiddenColumns,
     fittingsTableColumns,
     fittingsTableFeatures,
     type fittingsTableSchema
 } from "@/features/fittings/fittings-table-schema.ts";
+import {useColumnVisibility} from "@/hooks/use-column-visibility.ts";
 import {en} from "@/text/en.ts";
 import DateCell from "@/components/layout/data-table/DateCell.tsx";
+import {NumberCell, NumberHeader} from "@/components/layout/data-table/NumberCell.tsx";
+import {formatTableNumber} from "@/lib/number-format.ts";
 import UserCell from "@/components/layout/data-table/UserCell.tsx";
 import {notify} from "@/lib/notify.ts";
 import type {FittingsStoreInterface} from "@/stores/fittings-store.ts";
 import type {Fitting} from "@/models/fitting/fitting.ts";
 import type {FittingDetails} from "@/models/fitting/fitting-details.ts";
-import type {ChartSeries} from "@/components/layout/charts/MultiLineChart.tsx";
+import type {ChartPoint, ChartSeries} from "@/components/layout/charts/MultiLineChart.tsx";
 import type {FilterOption} from "@/models/filter/filter-value.ts";
 
 
@@ -56,31 +60,51 @@ const toRow = (fitting: Fitting): FittingRow => ({
     resNorm: fitting.results.res_norm,
 });
 
-// Wartości od 1e-9 (R32) do 1e6, więc bardzo małe i bardzo duże w zapisie naukowym
-const formatValue = (value: number) => {
-    const magnitude = Math.abs(value);
-    if (value === 0 || (magnitude >= 1e-2 && magnitude < 1e4)) {
-        return value.toFixed(3);
-    }
-    return value.toExponential(2);
-};
-
 const toSeries = (curves: FittingDetails["amplitude"]): ChartSeries[] => [
-    {name: en.fittingsDashboardPage.charts.experiment, data: curves.experiment},
+    {name: en.fittingsDashboardPage.charts.experiment, data: curves.experiment, pointsOnly: true},
     {name: en.fittingsDashboardPage.charts.fit, data: curves.fit},
 ];
+
+// Pomiar minus model w tych samych częstotliwościach (ptr-service liczy model w punktach pomiaru)
+const toDifference = (
+    curves: FittingDetails["amplitude"] | undefined,
+    subtract: (experiment: number, fit: number) => number,
+): ChartSeries => {
+    const fit = new Map(curves?.fit);
+
+    return {
+        name: en.fittingsDashboardPage.charts.difference,
+        data: (curves?.experiment ?? []).flatMap(([x, y]) => {
+            const model = fit.get(x);
+            return model === undefined ? [] : [[x, subtract(y, model)] as ChartPoint];
+        }),
+    };
+};
+
+// Amplituda maleje z częstotliwością, więc różnica w procentach modelu jest porównywalna w całym zakresie
+const relativeDifference = (experiment: number, fit: number) => fit === 0 ? 0 : (experiment - fit) / fit * 100;
+
+// Faza jest okresowa: 179° i -179° różnią się o 2°, a nie o 358°
+const phaseDifferenceOf = (experiment: number, fit: number) => {
+    const difference = (experiment - fit) % 360;
+    if (difference > 180) return difference - 360;
+    if (difference < -180) return difference + 360;
+    return difference;
+};
 
 const FittingsDashboardPageContainer = observer((props: FittingsDashboardPageContainerProps) => {
     const {fittingsStore} = props;
 
     const [data, setData] = useState<FittingRow[]>([]);
     const [pageCount, setPageCount] = useState(0);
+    const [total, setTotal] = useState(0);
+    const [columnVisibility, setColumnVisibility] = useColumnVisibility("fittings-table-columns", fittingsHiddenColumns);
     const [isLoading, setIsLoading] = useState(false);
     const [pagination, setPagination] = useState<PaginationState>({
         pageIndex: 0,
         pageSize: 10,
     });
-    const [sorting, setSorting] = useState<SortingState>([]);
+    const [sorting, setSorting] = useState<SortingState>([{id: fittingsTableColumns.time, desc: true}]);
     const [reloadKey, setReloadKey] = useState(0);
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [userOptions, setUserOptions] = useState<FilterOption[]>([]);
@@ -131,16 +155,18 @@ const FittingsDashboardPageContainer = observer((props: FittingsDashboardPageCon
             try {
                 const {items, total} = await fittingsStore.listFittings(
                     columnFilters,
+                    sorting,
                     pagination.pageIndex,
                     pagination.pageSize,
                 );
                 if (cancelled) return;
 
                 setData(items.map(toRow));
+                setTotal(total);
                 setPageCount(Math.ceil(total / pagination.pageSize));
                 notify.dismiss(NOTIFICATION_IDS.fittingsLoad);
 
-                // Bez wybranego rekordu pokazujemy najnowszy, żeby wykresy nie były puste.
+                // Bez wybranego rekordu pokazujemy pierwszy z listy (domyślnie najnowszy), żeby wykresy nie były puste.
                 // Po zmianie filtrów to samo, gdy wybrany rekord nie spełnia już filtrów
                 const filtersChanged = loadedFiltersRef.current !== columnFilters;
                 loadedFiltersRef.current = columnFilters;
@@ -170,12 +196,12 @@ const FittingsDashboardPageContainer = observer((props: FittingsDashboardPageCon
             cancelled = true;
             clearTimeout(timeoutId);
         };
-    }, [fittingsStore, columnFilters, pagination.pageIndex, pagination.pageSize, reloadKey]);
+    }, [fittingsStore, columnFilters, sorting, pagination.pageIndex, pagination.pageSize, reloadKey]);
 
     // Nowe filtry -> wracamy na pierwszą stronę
     useEffect(() => {
         setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-    }, [columnFilters]);
+    }, [columnFilters, sorting]);
 
     const getFilterValue = useCallback(
         <T,>(filters: ColumnFiltersState, id: string): T | undefined => {
@@ -237,8 +263,8 @@ const FittingsDashboardPageContainer = observer((props: FittingsDashboardPageCon
     const columns = columnHelper.columns([
         columnHelper.accessor((row) => row.time, {
             id: fittingsTableColumns.time,
+            sortDescFirst: true,
             header: en.fittingsDashboardPage.table.timeColumn,
-            enableSorting: true,
             cell: ({row}) => (
                 <DateCell
                     value={row.original.time}
@@ -247,6 +273,7 @@ const FittingsDashboardPageContainer = observer((props: FittingsDashboardPageCon
         }),
         columnHelper.accessor((row) => row.sampleName, {
             id: fittingsTableColumns.sampleName,
+            sortDescFirst: false,
             header: en.fittingsDashboardPage.table.sampleColumn,
             cell: ({ getValue }) => (
                 <div className="text-left font-medium">{getValue()}</div>
@@ -254,8 +281,8 @@ const FittingsDashboardPageContainer = observer((props: FittingsDashboardPageCon
         }),
         columnHelper.accessor((row) => row.user, {
             id: fittingsTableColumns.user,
+            sortDescFirst: false,
             header: en.fittingsDashboardPage.table.userColumn,
-            enableSorting: false,
             cell: ({row}) => (
                 <UserCell
                     displayName={row.original.user.displayName}
@@ -265,80 +292,90 @@ const FittingsDashboardPageContainer = observer((props: FittingsDashboardPageCon
         }),
         columnHelper.accessor((row) => row.anisotropyRatio, {
             id: fittingsTableColumns.anisotropyRatio,
+            sortDescFirst: true,
             header: () => (
-                <div className="text-left">{en.fittingsDashboardPage.table.anisotropyRatio}</div>
+                <NumberHeader {...en.fittingsDashboardPage.columnHeaders.anisotropyRatio} hint={en.fittingsDashboardPage.table.anisotropyRatio} />
             ),
             cell: ({ getValue }) => (
-                <div className="text-left tabular-nums">{formatValue(getValue())}</div>
+                <NumberCell>{formatTableNumber(getValue())}</NumberCell>
             ),
         }),
         columnHelper.accessor((row) => row.k2, {
             id: fittingsTableColumns.k2,
+            sortDescFirst: true,
             header: () => (
-                <div className="text-left">{en.fittingsDashboardPage.table.k2}</div>
+                <NumberHeader {...en.fittingsDashboardPage.columnHeaders.k2} hint={en.fittingsDashboardPage.table.k2} />
             ),
             cell: ({ getValue }) => (
-                <div className="text-left tabular-nums">{formatValue(getValue())}</div>
+                <NumberCell>{formatTableNumber(getValue())}</NumberCell>
             ),
         }),
         columnHelper.accessor((row) => row.r32, {
             id: fittingsTableColumns.r32,
+            sortDescFirst: true,
             header: () => (
-                <div className="text-left">{en.fittingsDashboardPage.table.r32}</div>
+                <NumberHeader {...en.fittingsDashboardPage.columnHeaders.r32} hint={en.fittingsDashboardPage.table.r32} />
             ),
             cell: ({ getValue }) => (
-                <div className="text-left tabular-nums">{formatValue(getValue())}</div>
+                <NumberCell>{formatTableNumber(getValue())}</NumberCell>
             ),
         }),
         columnHelper.accessor((row) => row.k3, {
             id: fittingsTableColumns.k3,
+            sortDescFirst: true,
             header: () => (
-                <div className="text-left">{en.fittingsDashboardPage.table.k3}</div>
+                <NumberHeader {...en.fittingsDashboardPage.columnHeaders.k3} hint={en.fittingsDashboardPage.table.k3} />
             ),
             cell: ({ getValue }) => (
-                <div className="text-left tabular-nums">{formatValue(getValue())}</div>
+                <NumberCell>{formatTableNumber(getValue())}</NumberCell>
             ),
         }),
         columnHelper.accessor((row) => row.kParallel, {
             id: fittingsTableColumns.kParallel,
+            sortDescFirst: true,
             header: () => (
-                <div className="text-left">{en.fittingsDashboardPage.table.kParallel}</div>
+                <NumberHeader {...en.fittingsDashboardPage.columnHeaders.kParallel} hint={en.fittingsDashboardPage.table.kParallel} />
             ),
             cell: ({ getValue }) => (
-                <div className="text-left tabular-nums">{formatValue(getValue())}</div>
+                <NumberCell>{formatTableNumber(getValue())}</NumberCell>
             ),
         }),
         columnHelper.accessor((row) => row.r2Amp, {
             id: fittingsTableColumns.r2Amp,
+            sortDescFirst: true,
             header: () => (
-                <div className="text-left">{en.fittingsDashboardPage.table.r2Amp}</div>
+                <NumberHeader {...en.fittingsDashboardPage.columnHeaders.r2Amp} hint={en.fittingsDashboardPage.table.r2Amp} />
             ),
             cell: ({ getValue }) => (
-                <div className="text-left tabular-nums">{formatValue(getValue())}</div>
+                <NumberCell>{formatTableNumber(getValue(), 4)}</NumberCell>
             ),
         }),
         columnHelper.accessor((row) => row.r2Phase, {
             id: fittingsTableColumns.r2Phase,
+            sortDescFirst: true,
             header: () => (
-                <div className="text-left">{en.fittingsDashboardPage.table.r2Phase}</div>
+                <NumberHeader {...en.fittingsDashboardPage.columnHeaders.r2Phase} hint={en.fittingsDashboardPage.table.r2Phase} />
             ),
             cell: ({ getValue }) => (
-                <div className="text-left tabular-nums">{formatValue(getValue())}</div>
+                <NumberCell>{formatTableNumber(getValue(), 4)}</NumberCell>
             ),
         }),
         columnHelper.accessor((row) => row.resNorm, {
             id: fittingsTableColumns.resNorm,
+            sortDescFirst: true,
             header: () => (
-                <div className="text-left">{en.fittingsDashboardPage.table.resNorm}</div>
+                <NumberHeader {...en.fittingsDashboardPage.columnHeaders.resNorm} hint={en.fittingsDashboardPage.table.resNorm} />
             ),
             cell: ({ getValue }) => (
-                <div className="text-left tabular-nums">{formatValue(getValue())}</div>
+                <NumberCell>{formatTableNumber(getValue())}</NumberCell>
             ),
         }),
     ])
 
     const amplitudeSeries = useMemo(() => (details ? toSeries(details.amplitude) : []), [details]);
+    const amplitudeDifference = useMemo(() => toDifference(details?.amplitude, relativeDifference), [details]);
     const phaseSeries = useMemo(() => (details ? toSeries(details.phase) : []), [details]);
+    const phaseDifference = useMemo(() => toDifference(details?.phase, phaseDifferenceOf), [details]);
 
     return (
         <FittingsDashboardPage
@@ -346,8 +383,12 @@ const FittingsDashboardPageContainer = observer((props: FittingsDashboardPageCon
             columns={columns}
 
             pageCount={pageCount}
+            total={total}
             pagination={pagination}
             onPaginationChange={setPagination}
+
+            columnVisibility={columnVisibility}
+            onColumnVisibilityChange={setColumnVisibility}
 
             sorting={sorting}
             onSortingChange={setSorting}
@@ -365,7 +406,9 @@ const FittingsDashboardPageContainer = observer((props: FittingsDashboardPageCon
 
             selectedFitting={details}
             amplitudeSeries={amplitudeSeries}
+            amplitudeDifference={amplitudeDifference}
             phaseSeries={phaseSeries}
+            phaseDifference={phaseDifference}
             isChartsLoading={isDetailsLoading}
         />
     );

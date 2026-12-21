@@ -2,13 +2,14 @@ import type {FittingsPage} from "@/models/fitting/fittings-page.ts";
 import type {FittingWire} from "@/models/fitting/fitting-wire.ts";
 import type {FittingDetails, FittingCurves} from "@/models/fitting/fitting-details.ts";
 import type {FittingFilter} from "@/models/fitting/fitting-filter.ts";
+import type {Sorting} from "@/models/filter/sorting.ts";
 import type {FittingUser} from "@/models/fitting/fitting-user.ts";
 import {ptrPlatformApiClient} from "@/services/api/ptr-platform-api-client.ts";
 import {BaseResponseType} from "@/services/api/base-api-client.ts";
 
 
 export interface FittingsDatabaseServiceInterface {
-    listFittings: (filters: FittingFilter[], pageIndex: number, pageSize: number) => Promise<FittingsPage>;
+    listFittings: (filters: FittingFilter[], sorting: Sorting[], pageIndex: number, pageSize: number) => Promise<FittingsPage>;
     getFitting: (fittingHash: string) => Promise<FittingDetails>;
     getUsers: () => Promise<FittingUser[]>;
 }
@@ -18,7 +19,7 @@ class FittingsDatabaseService implements FittingsDatabaseServiceInterface {
 
     private readonly fittingsUrl = "/api/v1/fittings";
 
-    listFittings = async (filters: FittingFilter[], pageIndex: number, pageSize: number): Promise<FittingsPage> => {
+    listFittings = async (filters: FittingFilter[], sorting: Sorting[], pageIndex: number, pageSize: number): Promise<FittingsPage> => {
         const page = await this.client<{
             items: FittingWire[];
             total: number;
@@ -30,6 +31,7 @@ class FittingsDatabaseService implements FittingsDatabaseServiceInterface {
                 method: "POST",
                 body: JSON.stringify({
                     filters,
+                    sorting,
                     page_index: pageIndex,
                     page_size: pageSize,
                 }),

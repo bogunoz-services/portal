@@ -7,16 +7,20 @@ import {ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight} from "lucide-rea
 
 interface DataTableFooterProps {
     table: any;
+    // liczba wszystkich rekordów po stronie serwisu, nie tylko wczytanej strony
+    total: number;
 }
 
 const DataTableFooter = observer((props: DataTableFooterProps) => {
-    const {table} = props;
+    const {table, total} = props;
+    const {pageIndex, pageSize} = table.state.pagination;
+    const first = pageIndex * pageSize + 1;
+    const last = Math.min(first + pageSize - 1, total);
 
     return (
         <div className="flex items-center justify-between border-t px-4 py-3">
-            <div className="hidden flex-1 text-xs text-muted-foreground lg:flex">
-                {table.getFilteredSelectedRowModel().rows.length} {en.dataTablePage.footer.pageOf}{" "}
-                {table.getFilteredRowModel().rows.length} {en.dataTablePage.footer.rowSelected}.
+            <div className="hidden flex-1 text-xs text-muted-foreground tabular-nums lg:flex">
+                {total > 0 && `${first}–${last} ${en.dataTablePage.footer.pageOf} ${total}`}
             </div>
             <div className="flex w-full items-center gap-8 lg:w-fit">
                 <div className="hidden items-center gap-2 lg:flex">

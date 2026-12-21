@@ -1,12 +1,14 @@
 // DateCell.tsx
 import { format } from "date-fns"
-import { pl } from "date-fns/locale"
+import { enGB } from "date-fns/locale"
 
 interface DateCellProps {
     value?: string | Date | null
+    // pomiary zapisują się co kilka sekund, więc bez sekund wiersze wyglądałyby tak samo
+    withSeconds?: boolean
 }
 
-const DateCell = ({ value }: DateCellProps) => {
+const DateCell = ({ value, withSeconds = false }: DateCellProps) => {
     if (!value) return <span className="text-muted-foreground">-</span>
 
     const date = new Date(value)
@@ -16,7 +18,7 @@ const DateCell = ({ value }: DateCellProps) => {
 
     return (
         <span className="tabular-nums text-muted-foreground">
-            {format(date, "dd MMM yyyy, HH:mm", { locale: pl })}
+            {format(date, withSeconds ? "dd MMM yyyy, HH:mm:ss" : "dd MMM yyyy, HH:mm", { locale: enGB })}
         </span>
     )
 }

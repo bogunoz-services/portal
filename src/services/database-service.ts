@@ -1,4 +1,5 @@
 import type {MeasurementFilter} from "@/models/measurement/measurement-filter.ts";
+import type {Sorting} from "@/models/filter/sorting.ts";
 import type { MeasurementsPage } from "@/models/measurement/measurements-page.ts";
 import type {MeasurementWire} from "@/models/measurement/measurement-wire.ts";
 import type {Device} from "@/models/device/device.ts";
@@ -14,6 +15,7 @@ export interface DatabaseServiceInterface {
     deleteDevice: (deviceHash: string) => Promise<void>;
     listMeasurements: (
         filters: MeasurementFilter[],
+        sorting: Sorting[],
         pageIndex: number,
         pageSize: number,
     ) => Promise<MeasurementsPage>;
@@ -75,6 +77,7 @@ class DatabaseService implements DatabaseServiceInterface {
 
     listMeasurements = async (
         filters: MeasurementFilter[],
+        sorting: Sorting[],
         pageIndex: number,
         pageSize: number,
     ): Promise<MeasurementsPage> => {
@@ -90,6 +93,7 @@ class DatabaseService implements DatabaseServiceInterface {
                 method: "POST",
                 body: JSON.stringify({
                     filters,
+                    sorting,
                     page_index: pageIndex,
                     page_size: pageSize,
                 }),

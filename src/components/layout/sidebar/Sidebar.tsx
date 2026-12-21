@@ -14,12 +14,10 @@ import {
 } from "@/components/ui/breadcrumb.tsx"
 import type { Device } from "@/models/device/device.ts"
 import { Outlet, useMatches } from "react-router-dom"
-import {Fragment, useState} from "react"
-import {Play, Square} from "lucide-react";
-import {Button} from "@/components/ui/button.tsx";
+import {Fragment} from "react"
+import MeasurementControl from "@/components/layout/header/MeasurementControl.tsx";
 import ThemeToggle from "@/components/layout/header/ThemeToggle.tsx";
 import {en} from "@/text/en.ts";
-import {cn} from "cn";
 import type {NavigationHandler} from "@/roots/navigation-handler.ts";
 import type {AppUser} from "@/features/auth/app-user.ts";
 import type {ProviderName} from "@/lib/firebase.ts";
@@ -42,6 +40,7 @@ interface SidebarProps {
 
     showDQQSControlPanel: () => boolean
     isMeasurementStarted: () => boolean
+    getMeasurementStartedAt: () => number | null
 
     getUser: () => AppUser | null
     isUserLoggedIn: () => boolean
@@ -55,7 +54,7 @@ interface SidebarProps {
 
 const Sidebar = observer((props: SidebarProps) => {
     const { getDevices, getDevicesRevision, deleteDevice, navigation, getDeviceConnectionStatus, setSelectedDevice,
-        handleOnStart, handleOnStop, showDQQSControlPanel, isMeasurementStarted,
+        handleOnStart, handleOnStop, showDQQSControlPanel, isMeasurementStarted, getMeasurementStartedAt,
         getUser, isUserLoggedIn, loginForm, onProviderLogin, onEmailLogin, onLogout, notificationStore, updateStore } = props
 
     return (
@@ -82,6 +81,7 @@ const Sidebar = observer((props: SidebarProps) => {
                 handleOnStart={handleOnStart}
                 showDQQSControlPanel={showDQQSControlPanel}
                 isMeasurementStarted={isMeasurementStarted}
+                getMeasurementStartedAt={getMeasurementStartedAt}
             />
         </SidebarProvider>
     )
@@ -93,9 +93,10 @@ const Inset = observer((
         handleOnStop: () => Promise<void>
         showDQQSControlPanel: () => boolean
         isMeasurementStarted: () => boolean
+        getMeasurementStartedAt: () => number | null
     }
 ) => {
-    const {handleOnStart, handleOnStop, showDQQSControlPanel, isMeasurementStarted} = props;
+    const {handleOnStart, handleOnStop, showDQQSControlPanel, isMeasurementStarted, getMeasurementStartedAt} = props;
     const matches = useMatches()
 
     const crumbs = matches
@@ -129,10 +130,11 @@ const Inset = observer((
 
                 <div className="ml-auto flex items-center gap-2 px-4">
                     {showDQQSControlPanel() && (
-                        <ControlPanel
+                        <MeasurementControl
                             handleOnStart={handleOnStart}
                             handleOnStop={handleOnStop}
                             isMeasurementStarted={isMeasurementStarted}
+                            getMeasurementStartedAt={getMeasurementStartedAt}
                         />
                     )}
                     <ThemeToggle />
@@ -144,67 +146,6 @@ const Inset = observer((
         </SidebarInset>
     )
 })
-
-
-const ControlPanel = observer(
-    (props: {
-        handleOnStart: () => Promise<void>;
-        handleOnStop: () => Promise<void>;
-        isMeasurementStarted: () => boolean;
-    }) => {
-        const { handleOnStart, handleOnStop, isMeasurementStarted } = props;
-        const [pending, setPending] = useState(false);
-        const started = isMeasurementStarted();
-
-        const run = async (action: () => Promise<void>) => {
-            setPending(true);
-            try {
-                await action();
-            } finally {
-                setPending(false);
-            }
-        };
-
-        return (
-            <div className="flex items-center gap-0.5 rounded-lg border bg-card p-0.5">
-                <span
-                    className={cn(
-                        "mx-1.5 flex items-center gap-1.5 text-xs font-medium",
-                        started ? "text-success" : "text-muted-foreground",
-                    )}
-                    role="status"
-                >
-                    <span className="relative flex size-2">
-                        {started && (
-                            <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-40" />
-                        )}
-                        <span className={cn("relative inline-flex size-2 rounded-full", started ? "bg-success" : "bg-muted-foreground/50")} />
-                    </span>
-                </span>
-                <Button
-                    size="sm"
-                    variant="ghost"
-                    title={en.header.start}
-                    disabled={pending}
-                    onClick={() => run(handleOnStart)}
-                >
-                    <Play className="fill-current" />
-                    {en.header.start}
-                </Button>
-                <Button
-                    size="sm"
-                    variant={started ? "destructive" : "ghost"}
-                    title={en.header.stop}
-                    disabled={pending}
-                    onClick={() => run(handleOnStop)}
-                >
-                    <Square className="fill-current" />
-                    {en.header.stop}
-                </Button>
-            </div>
-        );
-    }
-);
 
 
 export default Sidebar

@@ -8,6 +8,7 @@ import {notify} from "@/lib/notify.ts";
 import {en} from "@/text/en.ts";
 import {experimentService} from "@/services/experiment-service.ts";
 import type {MeasurementFilter} from "@/models/measurement/measurement-filter.ts";
+import type {Sorting} from "@/models/filter/sorting.ts";
 import type {MeasurementsPage} from "@/models/measurement/measurements-page.ts";
 import {databaseService} from "@/services/database-service.ts";
 import type {DeviceConfiguration} from "@/models/experiment/device-configuration.ts";
@@ -16,6 +17,9 @@ export interface ExperimentStoreInterface {
     startMeasurement: () => Promise<void>
     stopMeasurement: () => Promise<void>
     isMeasurementStarted: () => boolean
+    // null, gdy pomiar nie trwa albo początek nie jest znany (stan odtworzony po przeładowaniu)
+    getMeasurementStartedAt: () => number | null
+    restoreMeasurement: () => Promise<void>
     getMeasurements: ()=> ExperimentMeasurements[]
     getHistoryMeasurements: () => Promise<ExperimentMeasurements[]>
     startPoolingMeasurement: () => () => void
@@ -24,6 +28,7 @@ export interface ExperimentStoreInterface {
     getUsbResources: () => Promise<string[]>
 
     setDevice: (device: Device) => void
+    getSelectedDevice: () => Device | null
     getDevice: (deviceHash: string) => Promise<Device>;
     getAllDevices: () => Promise<Device[]>;
     // rośnie po każdym dodaniu/edycji/usunięciu urządzenia; zmiana = listę trzeba pobrać ponownie
@@ -33,6 +38,7 @@ export interface ExperimentStoreInterface {
     deleteDevice: (deviceHash: string) => void;
     listMeasurements: (
         filters: MeasurementFilter[],
+        sorting: Sorting[],
         pageIndex: number,
         pageSize: number,
     ) => Promise<MeasurementsPage>;
@@ -40,6 +46,7 @@ export interface ExperimentStoreInterface {
 
 const POLL_INTERVAL_MS_MEASUREMENT = 1_000;
 const POLL_INTERVAL_MS_DEVICES = 5_000;
+const FRESH_MEASUREMENT_MS = 5_000;
 const MAX_MISSED_MEASUREMENTS = 3;   // tyle nieudanych odczytów z rzędu, zanim ostrzeżemy użytkownika
 
 const NOTIFICATION_IDS = {
@@ -51,6 +58,7 @@ class ExperimentStore implements ExperimentStoreInterface {
 
     _measurements: ExperimentMeasurements[] = [];
     _measurementStarted: boolean = false;
+    _measurementStartedAt: number | null = null;
 
     _selectedDevice: Device | null = null;
     _connectionLost: boolean = false;
@@ -63,6 +71,7 @@ class ExperimentStore implements ExperimentStoreInterface {
 
             _measurements: observable,
             _measurementStarted: observable,
+            _measurementStartedAt: observable,
             _setMeasurementStarted: action,
             _setMeasurements: action,
             _addMeasurement: action,
@@ -79,7 +88,10 @@ class ExperimentStore implements ExperimentStoreInterface {
 
 
     _setMeasurements = (measurements: ExperimentMeasurements[]) => this._measurements = measurements;
-    _setMeasurementStarted = (status: boolean) => this._measurementStarted = status
+    _setMeasurementStarted = (status: boolean, startedAt: number | null = null) => {
+        this._measurementStarted = status;
+        this._measurementStartedAt = startedAt;
+    }
     _addMeasurement = (measurement: ExperimentMeasurements) => this._measurements.push(measurement);
     _setDevice = (device: Device) => this._selectedDevice = device;
     _setDeviceStatus = (status: boolean | null) => this._deviceStatus = status;
@@ -110,7 +122,9 @@ class ExperimentStore implements ExperimentStoreInterface {
                 this._ensureStatus(experimentService.startMeasurement(configuration)),
                 en.notifications.measurementStart,
             );
-            this._setMeasurementStarted(true);
+            // nowy pomiar zaczyna wykres od zera, zapisane dane poprzedniego są w Experiment Data
+            this._setMeasurements([]);
+            this._setMeasurementStarted(true, Date.now());
         } catch {
             // komunikat o błędzie pokazuje notify.promise
         }
@@ -144,6 +158,24 @@ class ExperimentStore implements ExperimentStoreInterface {
 
     isMeasurementStarted = () => this._measurementStarted;
 
+    getMeasurementStartedAt = () => this._measurementStartedAt;
+
+    // Po przeładowaniu strony serwis może nadal mierzyć; bez tego nie dałoby się go zatrzymać.
+    // Serwis nie podaje stanu wprost, więc poznajemy go po świeżym odczycie
+    restoreMeasurement = async () => {
+        if (this._measurementStarted) return;
+
+        try {
+            const measurement = await experimentService.getMeasurement();
+            const isFresh = measurement && Date.now() - new Date(measurement.time).getTime() < FRESH_MEASUREMENT_MS;
+            if (isFresh && !this._measurementStarted) {
+                this._setMeasurementStarted(true);
+            }
+        } catch {
+            // serwis niedostępny: zostaje stan "pomiar nie trwa"
+        }
+    }
+
     getMeasurements = () => this._measurements;
 
     startPoolingMeasurement = () => {
@@ -156,7 +188,8 @@ class ExperimentStore implements ExperimentStoreInterface {
 
             try {
                 const measurement = await experimentService.getMeasurement();
-                if (!stopped && measurement) {
+                // ten sam czas = serwis nie ma nowego odczytu
+                if (!stopped && measurement && measurement.time !== this._measurements.at(-1)?.time) {
                     this._addMeasurement(measurement);
                 }
                 if (missed >= MAX_MISSED_MEASUREMENTS) {
@@ -270,6 +303,8 @@ class ExperimentStore implements ExperimentStoreInterface {
 
     setDevice = (device: Device) => this._setDevice(device);
 
+    getSelectedDevice = () => this._selectedDevice;
+
     getDevice = async (deviceHash: string) => await  databaseService.getDevice(deviceHash);
 
     getAllDevices = async () => await databaseService.getAllDevices();
@@ -295,9 +330,10 @@ class ExperimentStore implements ExperimentStoreInterface {
 
     listMeasurements = async (
         filters: MeasurementFilter[],
+        sorting: Sorting[],
         pageIndex: number,
         pageSize: number
-    ) => await databaseService.listMeasurements(filters, pageIndex, pageSize);
+    ) => await databaseService.listMeasurements(filters, sorting, pageIndex, pageSize);
 }
 
 export const experimentStore = new ExperimentStore();
