@@ -45,9 +45,11 @@ export interface ExperimentStoreInterface {
 }
 
 const POLL_INTERVAL_MS_MEASUREMENT = 1_000;
+// serwis pytamy dwa razy częściej, niż mierzy: przy równym rytmie co jakiś czas próbka by wypadała
+const POLL_INTERVAL_MS_READING = POLL_INTERVAL_MS_MEASUREMENT / 2;
 const POLL_INTERVAL_MS_DEVICES = 5_000;
 const FRESH_MEASUREMENT_MS = 5_000;
-const MAX_MISSED_MEASUREMENTS = 3;   // tyle nieudanych odczytów z rzędu, zanim ostrzeżemy użytkownika
+const MAX_MISSED_MEASUREMENTS = 6;   // tyle nieudanych odczytów z rzędu, zanim ostrzeżemy użytkownika
 
 const NOTIFICATION_IDS = {
     deviceConnection: "device-connection",
@@ -204,7 +206,7 @@ class ExperimentStore implements ExperimentStoreInterface {
             }
 
             if (!stopped) {
-                timer = setTimeout(tick, POLL_INTERVAL_MS_MEASUREMENT);
+                timer = setTimeout(tick, POLL_INTERVAL_MS_READING);
             }
         };
 
@@ -218,7 +220,7 @@ class ExperimentStore implements ExperimentStoreInterface {
             }
 
             if (!stopped) {
-                timer = setTimeout(tick, POLL_INTERVAL_MS_MEASUREMENT);
+                timer = setTimeout(tick, POLL_INTERVAL_MS_READING);
             }
         };
 
